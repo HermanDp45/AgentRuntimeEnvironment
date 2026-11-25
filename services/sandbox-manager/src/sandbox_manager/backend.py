@@ -42,11 +42,16 @@ class DockerBackend:
         mounts = []
         if isinstance(request, MountedProvision):
             mount = MountedWorkdir(self.client, request, self.namespace)
-            mounts.append(
-                docker.types.Mount(
-                    "/work", mount.volume.name, type="volume", read_only=True, no_copy=True
+            if mount.bind_path:
+                mounts.append(
+                    docker.types.Mount("/work", str(mount.bind_path), type="bind", read_only=True)
                 )
-            )
+            else:
+                mounts.append(
+                    docker.types.Mount(
+                        "/work", mount.volume.name, type="volume", read_only=True, no_copy=True
+                    )
+                )
         else:
             tmpfs["/work"] = (
                 f"rw,nosuid,nodev,size={config['work_bytes']},uid={uid},gid={uid},mode=0755"

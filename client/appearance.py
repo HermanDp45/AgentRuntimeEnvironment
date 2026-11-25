@@ -78,6 +78,7 @@ QLineEdit:focus, #composer:focus, #preview:focus {{ border-color: {primary}; }}
 #chat:focus, #activity:focus, #fileContent:focus, QListWidget:focus {{
     border-color: {line};
 }}
+#thinking, #thinkingToggle {{ color: {muted}; background: {inset}; }}
 #composer {{ background: {surface}; }}
 QListWidget::item {{ padding: 6px; }}
 QListWidget::item:selected {{ background: {tint}; color: {accent}; }}

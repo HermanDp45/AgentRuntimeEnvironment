@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "model": "Qwen/Qwen3.8-27B",
+  "usage": {
+    "prompt_tokens": 308,
+    "total_tokens": 349,
+    "completion_tokens": 41,
+    "completion_tokens_details": {
+      "reasoning_tokens": 14
+    }
+  },
+  "final": "\n\nThe function returned **7**.",
+  "final_usage": {
+    "prompt_tokens": 365,
+    "total_tokens": 389,
+    "completion_tokens": 24,
+    "completion_tokens_details": {
+      "reasoning_tokens": 15
+    }
+  },
+  "profile": "qwen",
+  "events": [
+    {
+      "channel": "reasoning_content",
+      "chars": 2,
+      "s": 18.517
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 46,
+      "s": 18.517
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 2,
+      "s": 26.899
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 57,
+      "s": 26.901
+    },
+    {
+      "channel": "content",
+      "chars": 30,
+      "s": 26.901
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 app = FastAPI()
 BAF_REPLAY = json.loads(Path(__file__).with_name("baf_replay.json").read_text())
@@ -82,6 +82,28 @@ async def completion(request: Request):
                 "function": {"name": name, "arguments": json.dumps(arguments)},
             }
         ]
+    if body.get("stream"):
+
+        def frames():
+            if name:
+                call = message["tool_calls"][0]
+                deltas = [{"tool_calls": [{"index": 0, **call}]}]
+            else:
+                deltas = [{"content": text[:2]}, {"content": text[2:]}]
+            for delta in deltas:
+                yield {"choices": [{"index": 0, "delta": delta, "finish_reason": None}]}
+            yield {"choices": [{"delta": {}, "finish_reason": "tool_calls" if name else "stop"}]}
+            yield {
+                "choices": [],
+                "usage": {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15},
+            }
+
+        def events():
+            for frame in frames():
+                yield "data: " + json.dumps({"model": "fixture-model", **frame}) + "\n\n"
+            yield "data: [DONE]\n\n"
+
+        return StreamingResponse(events(), media_type="text/event-stream")
     return {
         "model": "fixture-model",
         "choices": [{"message": message, "finish_reason": "tool_calls" if name else "stop"}],

@@ -1,0 +1,65 @@
+{
+  "fixture": {
+    "note.txt": "PORT=7319"
+  },
+  "events": [
+    {
+      "version": "0",
+      "type": "run.event",
+      "session_id": "f47d9b34-27c7-460c-a4f1-f85b797843c4",
+      "run_id": "7e394adc-7d4d-431c-9172-d27ba1c2e178",
+      "sequence": 1,
+      "event": "status",
+      "data": {
+        "phase": "started"
+      }
+    },
+    {
+      "version": "0",
+      "type": "run.result",
+      "session_id": "f47d9b34-27c7-460c-a4f1-f85b797843c4",
+      "run_id": "7e394adc-7d4d-431c-9172-d27ba1c2e178",
+      "sequence": 2,
+      "result": {
+        "status": "error",
+        "value": {},
+        "error": {
+          "kind": "model",
+          "code": "invalid_model_reply",
+          "message": "invalid model reply"
+        }
+      }
+    }
+  ],
+  "passed": false,
+  "model_profile": "deepseek",
+  "result": {
+    "status": "error",
+    "value": {},
+    "error": {
+      "kind": "model",
+      "code": "invalid_model_reply",
+      "message": "invalid model reply"
+    }
+  },
+  "trace": [
+    {
+      "trace_id": "7e394adc-7d4d-431c-9172-d27ba1c2e178",
+      "session_id": "f47d9b34-27c7-460c-a4f1-f85b797843c4",
+      "sequence": 1,
+      "time": "2026-11-25T07:23:55.929866+00:00",
+      "event": "status",
+      "phase": "started"
+    },
+    {
+      "trace_id": "7e394adc-7d4d-431c-9172-d27ba1c2e178",
+      "session_id": "f47d9b34-27c7-460c-a4f1-f85b797843c4",
+      "sequence": 2,
+      "time": "2026-11-25T07:24:02.245586+00:00",
+      "event": "result",
+      "status": "error",
+      "duration_s": 6.31572550300001
+    }
+  ],
+  "seconds": 6.683
+}

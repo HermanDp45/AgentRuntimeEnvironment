@@ -1,0 +1,1 @@
+{"task_id": "B1.1", "repeat": 1, "pass": true, "reason": "ok", "outcome": "passed", "tokens_in": 30, "tokens_out": 15, "model": "fixture-model", "run_id": "c9e36a40-8956-4a1d-8321-fb8a9de1ffc2", "approvals": [{"kind": "WriteFile", "approved": true}], "seconds": 5.045}

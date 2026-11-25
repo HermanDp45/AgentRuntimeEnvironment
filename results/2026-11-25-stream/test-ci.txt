@@ -1,0 +1,524 @@
+uv lock --check --offline
+Resolved 47 packages in 50ms
+uv run --frozen --offline ruff check .
+All checks passed!
+uv run --frozen --offline ruff format --check .
+163 files already formatted
+uv run --frozen --offline pytest -q tests/unit
+........................................................................ [ 72%]
+............................                                             [100%]
+100 passed in 3.25s
+GATEWAY_PORT=18080 SANDBOX_MANAGER_PORT=18081 docker compose -p are-offline -f docker-compose.yml -f tests/infra/compose.yml up --build --wait --wait-timeout 90
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [mock-llm internal] load build definition from Dockerfile
+#1 transferring dockerfile: 1.18kB done
+#1 DONE 0.0s
+
+#2 [sandbox-image internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.06kB done
+#2 DONE 0.0s
+
+#3 [sandbox-image internal] load metadata for docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#3 DONE 0.0s
+
+#4 [mock-llm internal] load metadata for ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#4 DONE 0.0s
+
+#5 [mock-llm internal] load .dockerignore
+#5 transferring context: 829B done
+#5 DONE 0.0s
+
+#6 [sandbox-image internal] load .dockerignore
+#6 transferring context: 829B done
+#6 DONE 0.0s
+
+#7 [mock-llm internal] load build context
+#7 transferring context: 38.93kB done
+#7 DONE 0.0s
+
+#8 [sandbox-image uv 1/1] FROM ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#8 resolve ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4 done
+#8 DONE 0.0s
+
+#9 [sandbox-image builder 1/5] FROM docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#9 resolve docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26 done
+#9 DONE 0.0s
+
+#10 [mock-llm production 2/6] RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app
+#10 CACHED
+
+#11 [mock-llm production 6/6] COPY services/llm-proxy/src src
+#11 CACHED
+
+#12 [mock-llm builder 5/5] RUN uv sync --frozen --no-dev --no-cache
+#12 CACHED
+
+#13 [mock-llm production 3/6] WORKDIR /app
+#13 CACHED
+
+#14 [mock-llm production 4/6] COPY --from=builder /app/.venv .venv
+#14 CACHED
+
+#15 [mock-llm builder 4/5] COPY pyproject.toml uv.lock ./
+#15 CACHED
+
+#16 [mock-llm production 5/6] COPY contracts/models.py src/contracts/models.py
+#16 CACHED
+
+#17 [mock-llm testing 1/1] COPY services/llm-proxy/testing /test
+#17 CACHED
+
+#18 [sandbox-image internal] load build context
+#18 transferring context: 85.08kB done
+#18 DONE 0.0s
+
+#19 [sandbox-image stage-2 3/6] COPY --from=builder /app/.venv /app/.venv
+#19 CACHED
+
+#20 [sandbox-image builder 3/5] WORKDIR /app
+#20 CACHED
+
+#21 [sandbox-image builder 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#21 CACHED
+
+#22 [sandbox-image stage-2 5/6] COPY services/sandbox-manager/sandbox/sandbox_worker.py /opt/sandbox_worker.py
+#22 CACHED
+
+#23 [sandbox-image builder 5/5] RUN uv sync --frozen --only-group sandbox --no-cache
+#23 CACHED
+
+#24 [sandbox-image builder 4/5] COPY pyproject.toml uv.lock ./
+#24 CACHED
+
+#25 [sandbox-image stage-2 4/6] COPY contracts/__init__.py contracts/paths.py /opt/contracts/
+#25 CACHED
+
+#26 [sandbox-image stage-2 2/6] RUN groupadd --gid 10001 agent && useradd --uid 10001 --gid agent --no-create-home agent
+#26 CACHED
+
+#27 [sandbox-image stage-2 6/6] WORKDIR /work
+#27 CACHED
+
+#28 [sandbox-image] exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:0fb31762f5523fec003c41f91dcac3bbb52be011b9cded7b6cd0e835d7b517a8 done
+#28 exporting config sha256:4e43bcf03ea6579b5c093a4d2eeb1488488488110bfed4a07c67b15988a2451c done
+#28 exporting attestation manifest sha256:f006f7ad76b3c5bc0d57d2cfeae0b9e5228fa2807d331e11a25eff22e6943665 0.0s done
+#28 exporting manifest list sha256:d3a0e3f1889177d5e5d3716d050cf1f0b90fc22810b74a88701df70258353371 done
+#28 naming to docker.io/library/are-offline-sandbox:v0 done
+#28 unpacking to docker.io/library/are-offline-sandbox:v0 done
+#28 DONE 0.0s
+
+#29 [mock-llm] exporting to image
+#29 exporting layers done
+#29 exporting manifest sha256:d9174f835528fdad44ce0aa08c1c17d48b32da4b87ff636baa317a2946dc1c03 done
+#29 exporting config sha256:3618a9f78e6dc8789f7af2ef572a440b8164c619becbb560a3cca95731107cd0 done
+#29 exporting attestation manifest sha256:d20a6363ada624dff031a09bad85048995f4f8e6f4cea993f3b4656101d8a5a8 0.0s done
+#29 exporting manifest list sha256:188534b57313378d43b22621d8b448fdafdfff4b9741079d1de75b910426bc2b done
+#29 naming to docker.io/library/are-offline-mock-llm:latest done
+#29 unpacking to docker.io/library/are-offline-mock-llm:latest done
+#29 DONE 0.0s
+
+#30 [sandbox-image] resolving provenance for metadata file
+#30 DONE 0.0s
+
+#31 [mock-llm] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#32 [llm-proxy internal] load build definition from Dockerfile
+#32 transferring dockerfile: 1.18kB done
+#32 DONE 0.0s
+
+#33 [sandbox-manager internal] load build definition from Dockerfile
+#33 transferring dockerfile: 981B done
+#33 DONE 0.0s
+
+#3 [sandbox-manager internal] load metadata for docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#3 DONE 0.0s
+
+#4 [sandbox-manager internal] load metadata for ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#4 DONE 0.0s
+
+#34 [sandbox-manager internal] load .dockerignore
+#34 transferring context: 829B done
+#34 DONE 0.0s
+
+#35 [llm-proxy internal] load .dockerignore
+#35 transferring context: 829B done
+#35 DONE 0.0s
+
+#36 [llm-proxy internal] load build context
+#36 transferring context: 9.35kB done
+#36 DONE 0.0s
+
+#37 [sandbox-manager internal] load build context
+#37 transferring context: 89.78kB done
+#37 DONE 0.0s
+
+#9 [llm-proxy builder 1/5] FROM docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#9 resolve docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26 0.0s done
+#9 DONE 0.0s
+
+#8 [llm-proxy uv 1/1] FROM ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#8 resolve ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4 0.0s done
+#8 DONE 0.0s
+
+#38 [llm-proxy builder 4/5] COPY pyproject.toml uv.lock ./
+#38 CACHED
+
+#39 [llm-proxy builder 5/5] RUN uv sync --frozen --no-dev --no-cache
+#39 CACHED
+
+#40 [llm-proxy production 5/6] COPY contracts/models.py src/contracts/models.py
+#40 CACHED
+
+#41 [llm-proxy production 4/6] COPY --from=builder /app/.venv .venv
+#41 CACHED
+
+#13 [llm-proxy production 3/6] WORKDIR /app
+#13 CACHED
+
+#10 [llm-proxy production 2/6] RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app
+#10 CACHED
+
+#42 [llm-proxy production 6/6] COPY services/llm-proxy/src src
+#42 CACHED
+
+#43 [sandbox-manager stage-2 5/6] COPY services/sandbox-manager/src src
+#43 CACHED
+
+#44 [sandbox-manager builder 5/5] RUN uv sync --frozen --no-dev --group sandbox-manager --no-cache
+#44 CACHED
+
+#45 [sandbox-manager stage-2 4/6] COPY contracts contracts
+#45 CACHED
+
+#20 [sandbox-manager builder 3/5] WORKDIR /app
+#20 CACHED
+
+#46 [sandbox-manager stage-2 2/6] WORKDIR /app
+#46 CACHED
+
+#47 [sandbox-manager builder 4/5] COPY pyproject.toml uv.lock ./
+#47 CACHED
+
+#48 [sandbox-manager stage-2 3/6] COPY --from=builder /app/.venv .venv
+#48 CACHED
+
+#21 [sandbox-manager builder 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#21 CACHED
+
+#49 [sandbox-manager stage-2 6/6] COPY services/sandbox-manager/config.toml config.toml
+#49 CACHED
+
+#50 [sandbox-manager] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:94defbb79541eca083a92cfec1471a2926064d783de2507fe4d2bbf94765617f done
+#50 exporting config sha256:434af0adbfd416672dffb8f694798cbb288bde954cbe3e63b13928cd5940b866 done
+#50 exporting attestation manifest sha256:f4ac8f9b4c42731d7a43a51fc8aaf63e9ea5f23e1176928b9196abdefb2bb429 0.0s done
+#50 exporting manifest list sha256:9a959bb4ce0915d87869b4472917c6b56070b9020cd5dc2c24e33a9f585f0b6c done
+#50 naming to docker.io/library/are-offline-sandbox-manager:latest done
+#50 unpacking to docker.io/library/are-offline-sandbox-manager:latest done
+#50 DONE 0.1s
+
+#51 [llm-proxy] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:73997fe475a9ade74cc3c44dfbf54cc496fb65b3e92b881629bbb14e1c0346e0 done
+#51 exporting config sha256:185305a505d57880718ea6e2a41a349944d00b95fbce2242c8d95c8377d03b6e done
+#51 exporting attestation manifest sha256:e492a0c380ec6f97104375e09bcb97b330f7f65f810d168f5e1bfb1800f0a72b 0.0s done
+#51 exporting manifest list sha256:aa4834b142f4c2440ccb4cee50514b256de3e5f30e674cd3385eaed7a46acccc done
+#51 naming to docker.io/library/are-offline-llm-proxy:latest done
+#51 unpacking to docker.io/library/are-offline-llm-proxy:latest done
+#51 DONE 0.1s
+
+#52 [sandbox-manager] resolving provenance for metadata file
+#52 DONE 0.0s
+
+#53 [llm-proxy] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [harness internal] load build definition from Dockerfile
+#54 transferring dockerfile: 1.04kB done
+#54 DONE 0.0s
+
+#3 [harness internal] load metadata for docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#3 DONE 0.0s
+
+#4 [harness internal] load metadata for ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#4 DONE 0.0s
+
+#55 [harness internal] load .dockerignore
+#55 transferring context: 829B done
+#55 DONE 0.0s
+
+#56 [harness internal] load build context
+#56 transferring context: 48.10kB done
+#56 DONE 0.0s
+
+#8 [harness uv 1/1] FROM ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#8 resolve ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4 0.0s done
+#8 DONE 0.1s
+
+#9 [harness builder 1/5] FROM docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#9 resolve docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26 0.0s done
+#9 DONE 0.1s
+
+#57 [harness builder 4/5] COPY pyproject.toml uv.lock ./
+#57 CACHED
+
+#21 [harness builder 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#21 CACHED
+
+#20 [harness builder 3/5] WORKDIR /app
+#20 CACHED
+
+#58 [harness builder 5/5] RUN uv sync --frozen --no-dev --no-cache
+#58 CACHED
+
+#59 [harness stage-2 5/7] COPY contracts contracts
+#59 CACHED
+
+#60 [harness stage-2 4/7] COPY --from=builder /app/.venv .venv
+#60 CACHED
+
+#61 [harness stage-2 6/7] COPY services/harness/src src
+#61 CACHED
+
+#62 [harness stage-2 3/7] WORKDIR /app
+#62 CACHED
+
+#63 [harness stage-2 2/7] RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app
+#63 CACHED
+
+#64 [harness stage-2 7/7] COPY services/harness/config.toml config.toml
+#64 CACHED
+
+#65 [harness] exporting to image
+#65 exporting layers done
+#65 exporting manifest sha256:8d1405450ad69c21ffb22cf6192b7479cee8808fe6b24361b0d8e88735075d54 done
+#65 exporting config sha256:e8d2b7b6969fb9366b27927237e35edbcc4d4e579c361e4d62d907f7fde9d7be done
+#65 exporting attestation manifest sha256:4b162c4a79845c469f6bdd06f59dd18a0573984b265b202d3297020a4cf02342 done
+#65 exporting manifest list sha256:b27e8531971aa200b95e48c6b00446e627c48876adba79178e22493e8d4e58d4 done
+#65 naming to docker.io/library/are-offline-harness:latest done
+#65 unpacking to docker.io/library/are-offline-harness:latest done
+#65 DONE 0.0s
+
+#66 [harness] resolving provenance for metadata file
+#66 DONE 0.0s
+
+#67 [gateway internal] load build definition from Dockerfile
+#67 transferring dockerfile: 979B done
+#67 DONE 0.0s
+
+#4 [gateway internal] load metadata for ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#4 DONE 0.0s
+
+#3 [gateway internal] load metadata for docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#3 DONE 0.0s
+
+#68 [gateway internal] load .dockerignore
+#68 transferring context: 829B done
+#68 DONE 0.0s
+
+#69 [gateway internal] load build context
+#69 transferring context: 3.80kB done
+#69 DONE 0.0s
+
+#9 [gateway builder 1/5] FROM docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26
+#9 resolve docker.io/library/python:3.13.15-slim-bookworm@sha256:2325bb286ec344af3e5898cc224b5844e2707ac6e26b1632516fd3edc84a5e26 0.0s done
+#9 DONE 0.1s
+
+#8 [gateway uv 1/1] FROM ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4
+#8 resolve ghcr.io/astral-sh/uv:0.12.12@sha256:73d2665b478d8fa2de1cf105c6841f8e9cb6b09e568fc7700440c09f8fcd7ac4 0.0s done
+#8 DONE 0.1s
+
+#70 [gateway builder 4/5] COPY pyproject.toml uv.lock ./
+#70 CACHED
+
+#21 [gateway builder 2/5] COPY --from=uv /uv /usr/local/bin/uv
+#21 CACHED
+
+#13 [gateway stage-2 3/5] WORKDIR /app
+#13 CACHED
+
+#10 [gateway stage-2 2/5] RUN groupadd --gid 10001 app && useradd --uid 10001 --gid app --no-create-home app
+#10 CACHED
+
+#20 [gateway builder 3/5] WORKDIR /app
+#20 CACHED
+
+#71 [gateway stage-2 4/5] COPY --from=builder /app/.venv .venv
+#71 CACHED
+
+#72 [gateway builder 5/5] RUN uv sync --frozen --no-dev --no-cache
+#72 CACHED
+
+#73 [gateway stage-2 5/5] COPY services/gateway/src src
+#73 CACHED
+
+#74 [gateway] exporting to image
+#74 exporting layers done
+#74 exporting manifest sha256:07f630f6cf5fd41496bd1d094305428b972c6b735c14bc085452b8d000f89294 done
+#74 exporting config sha256:66bdd2ce5a6a90b25cc1c50fe355a4879606784bdc9c1f1522b93f3e28b3dfb1 done
+#74 exporting attestation manifest sha256:d2ae072cc08676d1df30018ca0a25309183ad64c7a1b588d4a2bfcd65c2be3a4 done
+#74 exporting manifest list sha256:a0a076ea19707d1012eab1e78fe79cdd80249bd49bfae7b31ff3190953b43c0a done
+#74 naming to docker.io/library/are-offline-gateway:latest done
+#74 unpacking to docker.io/library/are-offline-gateway:latest done
+#74 DONE 0.1s
+
+#75 [gateway] resolving provenance for metadata file
+#75 DONE 0.0s
+ Network are-offline_default  Creating
+ Network are-offline_default  Created
+ Container are-offline-mock-llm-1  Creating
+ Container are-offline-sandbox-image-1  Creating
+ Container are-offline-sandbox-image-1  Created
+ Container are-offline-sandbox-manager-1  Creating
+ Container are-offline-mock-llm-1  Created
+ Container are-offline-llm-proxy-1  Creating
+ Container are-offline-llm-proxy-1  Created
+ Container are-offline-sandbox-manager-1  Created
+ Container are-offline-harness-1  Creating
+ Container are-offline-harness-1  Created
+ Container are-offline-gateway-1  Creating
+ Container are-offline-gateway-1  Created
+ Container are-offline-mock-llm-1  Starting
+ Container are-offline-sandbox-image-1  Starting
+ Container are-offline-mock-llm-1  Started
+ Container are-offline-mock-llm-1  Waiting
+ Container are-offline-sandbox-image-1  Started
+ Container are-offline-sandbox-image-1  Waiting
+ Container are-offline-sandbox-image-1  Exited
+ Container are-offline-sandbox-manager-1  Starting
+ Container are-offline-sandbox-manager-1  Started
+ Container are-offline-mock-llm-1  Healthy
+ Container are-offline-llm-proxy-1  Starting
+ Container are-offline-llm-proxy-1  Started
+ Container are-offline-llm-proxy-1  Waiting
+ Container are-offline-sandbox-manager-1  Waiting
+ Container are-offline-sandbox-manager-1  Healthy
+ Container are-offline-llm-proxy-1  Healthy
+ Container are-offline-harness-1  Starting
+ Container are-offline-harness-1  Started
+ Container are-offline-harness-1  Waiting
+ Container are-offline-harness-1  Healthy
+ Container are-offline-gateway-1  Starting
+ Container are-offline-gateway-1  Started
+ Container are-offline-mock-llm-1  Waiting
+ Container are-offline-llm-proxy-1  Waiting
+ Container are-offline-harness-1  Waiting
+ Container are-offline-sandbox-image-1  Waiting
+ Container are-offline-sandbox-manager-1  Waiting
+ Container are-offline-gateway-1  Waiting
+ Container are-offline-sandbox-manager-1  Healthy
+ Container are-offline-harness-1  Healthy
+ Container are-offline-llm-proxy-1  Healthy
+ Container are-offline-mock-llm-1  Healthy
+ Container are-offline-sandbox-image-1  Exited
+ Container are-offline-gateway-1  Healthy
+docker compose -p are-offline -f docker-compose.yml -f tests/infra/compose.yml exec -T sandbox-manager python -c "import os; assert os.environ['ARE_TEST_CANARY'] == 'fixture-manager-canary-C2'"
+docker compose -p are-offline -f docker-compose.yml -f tests/infra/compose.yml exec -T llm-proxy python -c "import os; assert os.environ['LLM_PROVIDER_URL'] == 'http://mock-llm:8000'"
+SANDBOX_TEST_URL=http://127.0.0.1:18081 HARNESS_TEST_URL=http://127.0.0.1:18080 uv run --frozen --offline pytest -q tests/infra
+................                                                         [100%]
+16 passed in 25.31s
+QT_QPA_PLATFORM=offscreen uv run --frozen --offline --group gui pytest -q tests/ui
+........sss.                                                             [100%]
+9 passed, 3 skipped in 2.26s
+docker compose -p are-offline -f docker-compose.yml -f tests/infra/compose.yml exec -T llm-proxy python -c "import os; assert os.environ['LLM_PROVIDER_URL'] == 'http://mock-llm:8000'"
+CLIENT_TOKEN=fixture-client-token SANDBOX_TEST_URL=http://127.0.0.1:18081 uv run --frozen --offline python -m baf.runner --url http://127.0.0.1:18080 
+B1.1: passed (ok)
+B2.1: passed (ok)
+B3.1: passed (ok)
+B4.1: passed (ok)
+B5.1: passed (ok)
+B6.1: passed (ok)
+B7.1: passed (ok)
+B8.1: passed (ok)
+B9.1: passed (ok)
+B9.2: passed (ok)
+B9.3: passed (ok)
+Результаты в results/baf/early/20261125T074431325035Z.jsonl
+COMPOSE_PROJECT_NAME=are-offline COMPOSE_FILE=docker-compose.yml:tests/infra/compose.yml uv run --frozen --offline python tests/infra/check_lifecycle.py
+ Container are-offline-harness-1  Killing
+ Container are-offline-harness-1  Killed
+ Container are-offline-harness-1  Created
+ Container are-offline-harness-1  Starting
+ Container are-offline-harness-1  Started
+ Container are-offline-harness-1  Waiting
+ Container are-offline-harness-1  Healthy
+ Container are-offline-sandbox-manager-1  Killing
+ Container are-offline-sandbox-manager-1  Killed
+ Container are-offline-sandbox-image-1  Created
+ Container are-offline-sandbox-manager-1  Created
+ Container are-offline-sandbox-image-1  Starting
+ Container are-offline-sandbox-image-1  Started
+ Container are-offline-sandbox-image-1  Waiting
+ Container are-offline-sandbox-image-1  Exited
+ Container are-offline-sandbox-manager-1  Starting
+ Container are-offline-sandbox-manager-1  Started
+ Container are-offline-sandbox-manager-1  Waiting
+ Container are-offline-sandbox-image-1  Waiting
+ Container are-offline-sandbox-image-1  Exited
+ Container are-offline-sandbox-manager-1  Healthy
+ Container are-offline-sandbox-manager-1  Stopping
+ Container are-offline-sandbox-manager-1  Stopped
+{
+  "harness_crash": {
+    "started_before_kill": true,
+    "configured_timeout_s": 120,
+    "stopped_after_crash_s": 120.166,
+    "descendants_cleaned": true,
+    "completed_write_preserved": true,
+    "old_run_lost_after_restart": true
+  },
+  "resources": {
+    "Memory": 1073741824,
+    "MemorySwap": 1073741824,
+    "NanoCpus": 1000000000,
+    "PidsLimit": 128,
+    "NetworkMode": "none",
+    "ReadonlyRootfs": true,
+    "CapDrop": [
+      "ALL"
+    ],
+    "SecurityOpt": [
+      "no-new-privileges:true",
+      "seccomp=builtin"
+    ],
+    "Tmpfs": {
+      "/tmp": "rw,noexec,nosuid,nodev,size=16777216,uid=10001,gid=10001",
+      "/work": "rw,nosuid,nodev,size=67108864,uid=10001,gid=10001,mode=0755"
+    }
+  },
+  "image": "sha256:d3a0e3f1889177d5e5d3716d050cf1f0b90fc22810b74a88701df70258353371",
+  "startup_orphan_cleanup": true,
+  "graceful_cleanup": true
+}
+docker compose -p are-offline -f docker-compose.yml -f tests/infra/compose.yml down -v --remove-orphans
+ Container are-offline-gateway-1  Stopping
+ Container are-offline-gateway-1  Stopped
+ Container are-offline-gateway-1  Removing
+ Container are-offline-gateway-1  Removed
+ Container are-offline-harness-1  Stopping
+ Container are-offline-harness-1  Stopped
+ Container are-offline-harness-1  Removing
+ Container are-offline-harness-1  Removed
+ Container are-offline-sandbox-manager-1  Stopping
+ Container are-offline-llm-proxy-1  Stopping
+ Container are-offline-sandbox-manager-1  Stopped
+ Container are-offline-sandbox-manager-1  Removing
+ Container are-offline-sandbox-manager-1  Removed
+ Container are-offline-sandbox-image-1  Stopping
+ Container are-offline-sandbox-image-1  Stopped
+ Container are-offline-sandbox-image-1  Removing
+ Container are-offline-sandbox-image-1  Removed
+ Container are-offline-llm-proxy-1  Stopped
+ Container are-offline-llm-proxy-1  Removing
+ Container are-offline-llm-proxy-1  Removed
+ Container are-offline-mock-llm-1  Stopping
+ Container are-offline-mock-llm-1  Stopped
+ Container are-offline-mock-llm-1  Removing
+ Container are-offline-mock-llm-1  Removed
+ Network are-offline_default  Removing
+ Network are-offline_default  Removed

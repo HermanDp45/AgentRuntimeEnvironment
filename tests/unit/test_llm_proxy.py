@@ -45,6 +45,7 @@ def test_chat_profiles_isolate_keys_and_pin_model(monkeypatch):
     monkeypatch.setenv("LLM_API_KEY", "airi-key")
     monkeypatch.delenv("QWEN_API_KEY", raising=False)
     monkeypatch.setenv("DEEPSEEK_API_KEY", "course-key")
+    monkeypatch.setenv("QWEN_MODEL", "Qwen/Qwen3.8-27B")
     received = []
 
     def provider(request):
@@ -73,5 +74,18 @@ def test_chat_profiles_isolate_keys_and_pin_model(monkeypatch):
             "Bearer course-key",
             "deepseek-ai/DeepSeek-V4.1-Flash-1017",
         ),
-        ("inference.airi.net", "Bearer airi-key", "Qwen/Qwen3-235B-A22B-Instruct-2507"),
+        ("inference.airi.net", "Bearer airi-key", "Qwen/Qwen3.8-27B"),
     ]
+
+
+def test_key_split_over_stream_frames_is_redacted_and_prefix_is_flushed():
+    from llm_proxy.app import redact_deltas
+
+    tails = {}
+    chunks = []
+    for piece in ["safe-se", "cret-data-se", ""]:
+        choice = {"delta": {"content": piece}, "finish_reason": None if piece else "stop"}
+        redact_deltas(choice, "secret", tails)
+        chunks.append(choice["delta"]["content"])
+    assert "".join(chunks) == "safe-REDACTED-data-se"
+    assert not tails

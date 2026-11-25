@@ -30,3 +30,5 @@ uv run --frozen --offline python services/harness/probe.py results/harness-read.
 ```
 
 Это отдельная платная API-проверка; в CI она не запускается и не является БАФ-бенчмарком.
+
+Для сравнения с Hermes добавьте к обычным файлам Compose `-f services/harness/hermes/compose.yml`. Выбранный бэкенд попадает в событие запуска и отчёт BAF. [Способ интеграции](../../docs/adr/0016-hermes-wrapper.md) · [Команда пилота](../../results/2026-11-25-stream/README.md)

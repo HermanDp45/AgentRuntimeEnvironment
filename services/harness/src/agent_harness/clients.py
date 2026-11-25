@@ -8,6 +8,7 @@ import httpx2
 from pydantic import TypeAdapter
 
 from agent_harness.loop import Stop
+from agent_harness.stream import read_completion
 from agent_harness.tools import failure
 from contracts.v0 import Event, OperationState
 
@@ -25,13 +26,14 @@ class ModelClient:
     def __init__(self, client, config):
         self.client, self.config = client, config
 
-    async def complete(self, history, tools, max_tokens, model_profile=None):
+    async def complete(self, history, tools, max_tokens, model_profile, publish):
         try:
             async with self.client.stream(
                 "POST",
                 "/v1/chat/completions",
                 json={
                     "messages": history,
+                    "stream": True,
                     "model_profile": model_profile,
                     "tools": tools,
                     "tool_choice": "auto",
@@ -45,6 +47,13 @@ class ModelClient:
                     ) == "api_key_missing":
                         raise Stop(failure("transport", "api_key_missing"))
                 response.raise_for_status()
+                if response.headers.get("content-type", "").startswith("text/event-stream"):
+                    try:
+                        return await read_completion(
+                            response, self.config["max_reply_bytes"], publish
+                        )
+                    except (KeyError, AttributeError, TypeError, ValueError):
+                        raise Stop(failure("model", "invalid_model_reply")) from None
                 data = bytearray()
                 async for chunk in response.aiter_bytes():
                     data.extend(chunk)

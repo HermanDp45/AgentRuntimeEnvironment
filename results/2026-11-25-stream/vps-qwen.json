@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "error": "llm_unavailable",
+  "profile": "qwen",
+  "events": []
+}

@@ -30,7 +30,15 @@ def main():
 
         created, started = False, time.monotonic()
         try:
-            post("/v0/sessions", "session.fixture", session_id=session, files=report["fixture"])
+            profile = os.getenv("PROBE_MODEL_PROFILE")
+            post(
+                "/v0/sessions",
+                "session.fixture",
+                session_id=session,
+                files=report["fixture"],
+                **({"model_profile": profile} if profile else {}),
+            )
+            report["model_profile"] = profile
             created = True
             post(
                 "/v0/tasks",
@@ -52,7 +60,20 @@ def main():
                     if not line.startswith("data: "):
                         continue
                     event = json.loads(line[6:])
-                    report["events"].append(event)
+                    if event.get("event") == "model_delta":
+                        data = event["data"]
+                        report["events"].append(
+                            {
+                                "event": "model_delta",
+                                "sequence": event["sequence"],
+                                "model_call": data["model_call"],
+                                "channel": data["channel"],
+                                "chars": len(data["text"]),
+                                "seconds": round(time.monotonic() - started, 3),
+                            }
+                        )
+                    else:
+                        report["events"].append(event)
                     if event["type"] == "run.result":
                         report["result"] = event["result"]
                         break

@@ -27,3 +27,6 @@
 !contracts/**
 **/__pycache__/
 **/*.py[cod]
+
+!services/harness/hermes/
+!services/harness/hermes/worker.py

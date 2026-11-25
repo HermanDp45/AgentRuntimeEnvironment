@@ -237,7 +237,7 @@ class RunEvent(Message):
     session_id: UUID
     run_id: UUID
     sequence: int = Field(ge=1)
-    event: Literal["message", "tool", "approval_required", "status"]
+    event: Literal["message", "model_delta", "tool", "approval_required", "status"]
     data: dict[str, JsonValue]
 
 

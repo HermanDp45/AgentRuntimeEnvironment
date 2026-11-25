@@ -3,7 +3,7 @@
 import argparse
 import os
 import sys
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 from PySide6.QtCore import Qt, QThread, QTimer, Signal, Slot
@@ -31,12 +31,14 @@ from PySide6.QtWidgets import (
     QSplitter,
     QTabWidget,
     QTextEdit,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from client import api
 from client.appearance import DiffHighlight, apply_theme
+from client.remote import RemoteWorkdir
 from client.workdir import Workdir
 
 
@@ -164,6 +166,7 @@ class ChatWindow(QMainWindow):
         self.release_started = False
         self.last_files = {}
         self.workdir = None
+        self.ssh_host = self.ssh_control = None
         self.folder = None
         self.setWindowTitle("Agent Runtime")
         self.resize(1120, 780)
@@ -279,6 +282,27 @@ class ChatWindow(QMainWindow):
         self.chat.document().setDocumentMargin(10)
         self.chat.setMinimumHeight(72)
         layout.addWidget(self.chat, 1)
+        self.answer_start = None
+        self.thinking_call = None
+        self.thinking_toggle = QToolButton()
+        self.thinking_toggle.setText("Думаю")
+        self.thinking_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        self.thinking_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.thinking_toggle.setObjectName("thinkingToggle")
+        self.thinking_toggle.setCheckable(True)
+        self.thinking_toggle.hide()
+        self.thinking = text_view("thinking")
+        self.thinking.setAccessibleName("Рассуждения модели")
+        self.thinking.setMaximumHeight(96)
+        self.thinking.hide()
+        self.thinking_toggle.toggled.connect(self.thinking.setVisible)
+        self.thinking_toggle.toggled.connect(
+            lambda open_: self.thinking_toggle.setArrowType(
+                Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow
+            )
+        )
+        layout.addWidget(self.thinking_toggle, alignment=Qt.AlignmentFlag.AlignLeft)
+        layout.addWidget(self.thinking)
         layout.addWidget(self.approval_panel())
 
         self.message = QPlainTextEdit()
@@ -442,12 +466,16 @@ class ChatWindow(QMainWindow):
                 self.show_error("Выбранная папка подключается к локальному Docker-серверу.")
                 return
             try:
-                self.workdir = Workdir(self.folder)
+                if not self.ssh_host:
+                    self.workdir = Workdir(self.folder)
             except OSError as error:
                 self.show_error(f"Не удалось открыть папку: {error}")
                 return
             kind = "session.create"
-            payload = {"port": self.workdir.server_port, "export_token": self.workdir.token}
+            if self.workdir:
+                payload = {"port": self.workdir.server_port, "export_token": self.workdir.token}
+            else:
+                payload = {}
         try:
             self.client = api.connect(url, self.token.text())
         except (ValueError, UnicodeError):
@@ -465,11 +493,16 @@ class ChatWindow(QMainWindow):
         self.status.setText(
             "Подключаем рабочую папку…" if self.workdir else "Создаём учебную сессию…"
         )
-        self.job(
-            lambda: api.post(self.client, "/v0/sessions", kind, session_id=self.session, **payload),
-            self.connected,
-            self.connection_failed,
-        )
+
+        def provision():
+            if self.folder and self.ssh_host:
+                self.workdir = RemoteWorkdir(
+                    self.folder, UUID(self.session), self.ssh_host, self.ssh_control
+                )
+                payload.update(port=self.workdir.server_port, export_token=self.workdir.token)
+            return api.post(self.client, "/v0/sessions", kind, session_id=self.session, **payload)
+
+        self.job(provision, self.connected, self.connection_failed)
 
     def close_workdir(self):
         if self.workdir:
@@ -514,6 +547,11 @@ class ChatWindow(QMainWindow):
         if not self.send_button.isEnabled() or not message:
             return
         self.run_id = str(uuid4())
+        self.thinking.clear()
+        self.thinking_toggle.setChecked(False)
+        self.thinking_toggle.hide()
+        self.thinking_call = None
+        self.answer_start = None
         self.append_message("Вы", message)
         self.message.clear()
         self.set_busy(True)
@@ -591,8 +629,33 @@ class ChatWindow(QMainWindow):
             return
         data = event["data"]
         kind = event["event"]
-        if kind == "message":
-            self.append_message("Агент", data["text"])
+        if kind == "model_delta":
+            if data["channel"] == "reasoning_content":
+                self.thinking_toggle.show()
+                if self.thinking_call not in (None, data["model_call"]):
+                    self.thinking.appendPlainText("")
+                self.thinking_call = data["model_call"]
+                view = self.thinking
+            elif data["channel"] == "content":
+                if self.answer_start is None:
+                    self.append_message("Агент", "")
+                    self.answer_start = self.chat.document().characterCount() - 1
+                view = self.chat
+            else:
+                return
+            cursor = QTextCursor(view.document())
+            cursor.movePosition(QTextCursor.MoveOperation.End)
+            cursor.insertText(data["text"], QTextCharFormat())
+            view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
+        elif kind == "message":
+            if self.answer_start is None:
+                self.append_message("Агент", data["text"])
+            else:
+                cursor = QTextCursor(self.chat.document())
+                cursor.setPosition(self.answer_start)
+                cursor.movePosition(QTextCursor.MoveOperation.End, QTextCursor.MoveMode.KeepAnchor)
+                cursor.insertText(data["text"], QTextCharFormat())
+            self.answer_start = None
         elif kind == "approval_required":
             self.pending = data["operation_id"]
             operation = data["operation"]
@@ -775,6 +838,8 @@ class ChatWindow(QMainWindow):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", choices=("deepseek", "qwen"))
+    parser.add_argument("--ssh", help="SSH-хост с удалённым runtime")
+    parser.add_argument("--ssh-control", help="Сокет открытого SSH-соединения")
     parser.add_argument("--url", default="http://127.0.0.1:8080")
     parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -783,6 +848,7 @@ def main():
     url, token, profile, folder = args.url, None, args.model, None
     while True:
         window = ChatWindow(url, token, profile)
+        window.ssh_host, window.ssh_control = args.ssh, args.ssh_control
         if folder:
             window.set_folder(folder)
         window.show()

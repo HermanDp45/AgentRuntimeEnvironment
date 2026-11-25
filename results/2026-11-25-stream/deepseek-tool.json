@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "usage": {
+    "completion_tokens": 52,
+    "prompt_tokens": 290,
+    "total_tokens": 342,
+    "completion_tokens_details": {
+      "reasoning_tokens": 13
+    }
+  },
+  "profile": "deepseek",
+  "events": [
+    {
+      "channel": "reasoning_content",
+      "chars": 3,
+      "s": 17.808
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 43,
+      "s": 17.809
+    }
+  ]
+}

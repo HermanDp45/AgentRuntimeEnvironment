@@ -526,6 +526,7 @@
         "event": {
           "enum": [
             "message",
+            "model_delta",
             "tool",
             "approval_required",
             "status"

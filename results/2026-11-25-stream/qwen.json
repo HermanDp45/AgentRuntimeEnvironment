@@ -1,0 +1,65 @@
+{
+  "fixture": {
+    "note.txt": "PORT=7319"
+  },
+  "events": [
+    {
+      "version": "0",
+      "type": "run.event",
+      "session_id": "77053042-93b0-4e93-bb67-82bc84851a4e",
+      "run_id": "7c8bf07f-9f15-4a45-9c54-ceb6b84e0f57",
+      "sequence": 1,
+      "event": "status",
+      "data": {
+        "phase": "started"
+      }
+    },
+    {
+      "version": "0",
+      "type": "run.result",
+      "session_id": "77053042-93b0-4e93-bb67-82bc84851a4e",
+      "run_id": "7c8bf07f-9f15-4a45-9c54-ceb6b84e0f57",
+      "sequence": 2,
+      "result": {
+        "status": "error",
+        "value": {},
+        "error": {
+          "kind": "transport",
+          "code": "llm_unavailable",
+          "message": "llm unavailable"
+        }
+      }
+    }
+  ],
+  "passed": false,
+  "model_profile": "qwen",
+  "result": {
+    "status": "error",
+    "value": {},
+    "error": {
+      "kind": "transport",
+      "code": "llm_unavailable",
+      "message": "llm unavailable"
+    }
+  },
+  "trace": [
+    {
+      "trace_id": "7c8bf07f-9f15-4a45-9c54-ceb6b84e0f57",
+      "session_id": "77053042-93b0-4e93-bb67-82bc84851a4e",
+      "sequence": 1,
+      "time": "2026-11-25T07:23:56.523795+00:00",
+      "event": "status",
+      "phase": "started"
+    },
+    {
+      "trace_id": "7c8bf07f-9f15-4a45-9c54-ceb6b84e0f57",
+      "session_id": "77053042-93b0-4e93-bb67-82bc84851a4e",
+      "sequence": 2,
+      "time": "2026-11-25T07:23:57.282189+00:00",
+      "event": "result",
+      "status": "error",
+      "duration_s": 0.7583997919999774
+    }
+  ],
+  "seconds": 1.104
+}

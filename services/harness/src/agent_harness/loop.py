@@ -36,6 +36,8 @@ class Call(BaseModel):
 class Assistant(BaseModel):
     role: str
     content: str | None = None
+    reasoning_content: str | None = None
+    reasoning: str | None = None
     tool_calls: list[Call] = Field(default_factory=list, max_length=8)
 
 
@@ -106,7 +108,14 @@ class Engine:
                 call_started = time.monotonic()
                 async with asyncio.timeout(min(config["model_timeout_s"], remaining())):
                     body = await self.model.complete(
-                        history, tools.schemas(), config["max_tokens"], model_profile
+                        history,
+                        tools.schemas(),
+                        config["max_tokens"],
+                        model_profile,
+                        lambda channel, text, step=model_calls + 1: emit(
+                            "model_delta",
+                            {"channel": channel, "text": text, "model_call": step},
+                        ),
                     )
                 model_calls += 1
                 try:
@@ -148,7 +157,8 @@ class Engine:
                         "model": str(body.get("model", ""))[:256],
                     },
                 )
-                normalized = {"role": "assistant", "content": reply.content}
+                normalized = reply.model_dump(exclude={"tool_calls"}, exclude_none=True)
+                normalized["content"] = reply.content
                 if calls:
                     normalized["tool_calls"] = calls
                 history.append(normalized)

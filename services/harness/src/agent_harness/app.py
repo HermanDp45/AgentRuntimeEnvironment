@@ -135,6 +135,8 @@ def create_app(runtime=None):
                 for event in run.events[cursor:]:
                     cursor = event["sequence"]
                     yield f"id: {cursor}\nevent: {event['type']}\ndata: {json.dumps(event)}\n\n"
+                if cursor < len(run.events):
+                    continue
                 if run.result is not None:
                     return
                 try:

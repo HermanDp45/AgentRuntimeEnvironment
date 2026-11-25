@@ -1,0 +1,29 @@
+services:
+  hermes:
+    build:
+      context: .
+      dockerfile: services/harness/hermes/Dockerfile
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=128m
+      - /opt/data:rw,noexec,nosuid,nodev,size=4m
+    volumes:
+      - hermes-bridge:/bridge
+    healthcheck:
+      test: [CMD, test, -S, /bridge/hermes.sock]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+  harness:
+    environment:
+      HARNESS_BACKEND: hermes
+    depends_on:
+      hermes:
+        condition: service_healthy
+    volumes:
+      - hermes-bridge:/bridge:ro
+volumes:
+  hermes-bridge:

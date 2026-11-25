@@ -1,0 +1,12 @@
+services:
+  sandbox-manager:
+    environment:
+      ARE_MOUNT_ROOT: /run/are-workdirs
+    volumes:
+      - type: bind
+        source: /run/are-workdirs
+        target: /run/are-workdirs
+        read_only: true
+        bind:
+          propagation: rslave
+          create_host_path: false

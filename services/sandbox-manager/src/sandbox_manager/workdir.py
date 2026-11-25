@@ -1,7 +1,9 @@
 """Том с локальным WebDAV: сеть есть только у доверенного помощника."""
 
 import json
+import os
 import time
+from pathlib import Path
 from urllib.parse import quote
 
 import docker
@@ -21,15 +23,18 @@ class MountedWorkdir:
         self.endpoint = f"http://{HOST}:{request.port}"
         self.headers = {"Authorization": "Bearer " + request.export_token}
         self.network = self.helper = self.volume = None
+        self.bind_path = self.socket = None
+        if root := os.getenv("ARE_MOUNT_ROOT"):
+            self.bind_path = Path(root) / request.session_id.hex
+            self.socket = self.bind_path.with_suffix(".sock")
+            self.endpoint = "http://localhost"
+            if not self.socket.is_socket() or not os.path.ismount(self.bind_path):
+                raise Rejected("workdir_unavailable", 503)
+            self.check_export()
+            return
         name = f"are-{namespace}-mount-{request.session_id.hex}"
         labels = {"are.owner": namespace, "are.mount": "true"}
-        try:
-            with self.http() as client:
-                response = client.get("/")
-                if response.status_code != 200 or response.content != b"are-workdir-v1":
-                    raise Rejected("workdir_unavailable", 503)
-        except httpx2.HTTPError:
-            raise Rejected("workdir_unavailable", 503) from None
+        self.check_export()
         try:
             try:
                 docker_client.images.get(IMAGE)
@@ -116,7 +121,19 @@ class MountedWorkdir:
             self.close()
             raise
 
+    def check_export(self):
+        try:
+            with self.http() as client:
+                response = client.get("/")
+                if response.status_code != 200 or response.content != b"are-workdir-v1":
+                    raise Rejected("workdir_unavailable", 503)
+        except httpx2.HTTPError:
+            raise Rejected("workdir_unavailable", 503) from None
+
     def refresh(self):
+        if self.socket:
+            self.check_export()
+            return
         result = self.helper.exec_run(
             [
                 "rclone",
@@ -136,6 +153,7 @@ class MountedWorkdir:
     def http(self):
         return httpx2.Client(
             base_url=self.endpoint,
+            transport=httpx2.HTTPTransport(uds=str(self.socket)) if self.socket else None,
             headers=self.headers,
             timeout=5,
             follow_redirects=False,

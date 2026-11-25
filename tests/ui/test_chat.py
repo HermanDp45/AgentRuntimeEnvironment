@@ -158,7 +158,7 @@ def chat(qt_app, monkeypatch):
 
 def connect(qt_app, window):
     QTest.mouseClick(window.connect_button, Qt.MouseButton.LeftButton)
-    wait(qt_app, window.send_button.isEnabled)
+    wait(qt_app, window.send_button.isEnabled, timeout=40 if window.ssh_host else 5)
 
 
 def send(window, message):
@@ -334,6 +334,8 @@ def test_selected_folder_is_live_and_changes_stay_after_close(qt_app, tmp_path, 
     (tmp_path / ".git" / "config").write_text("private")
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
     window = ChatWindow(os.environ["HARNESS_TEST_URL"], "fixture-client-token")
+    window.ssh_host = os.getenv("ARE_TEST_SSH_HOST")
+    window.ssh_control = os.getenv("ARE_TEST_SSH_CONTROL")
     window.show()
     try:
         QTest.mouseClick(window.folder_button, Qt.MouseButton.LeftButton)
@@ -377,6 +379,8 @@ def test_mounted_file_list_tracks_new_and_renamed_files(qt_app, tmp_path):
     subdir = tmp_path / "sub"
     subdir.mkdir()
     window = ChatWindow(os.environ["HARNESS_TEST_URL"], "fixture-client-token")
+    window.ssh_host = os.getenv("ARE_TEST_SSH_HOST")
+    window.ssh_control = os.getenv("ARE_TEST_SSH_CONTROL")
     window.set_folder(str(tmp_path))
     window.show()
     try:
@@ -398,3 +402,24 @@ def test_mounted_file_list_tracks_new_and_renamed_files(qt_app, tmp_path):
     finally:
         window.close()
         wait(qt_app, lambda: not window.isVisible() and not window.jobs and not window.stream)
+
+
+def test_live_answer_and_collapsible_thinking(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "stream")
+    wait(qt_app, window.approval.isVisible)
+    server.emit(
+        "model_delta", {"model_call": 1, "channel": "reasoning_content", "text": "Проверяю"}
+    )
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "Первые "})
+    wait(qt_app, lambda: "Первые " in window.chat.toPlainText())
+    assert window.thinking_toggle.isVisible() and not window.thinking.isVisible()
+    window.thinking_toggle.click()
+    assert window.thinking.isVisible() and window.thinking.toPlainText() == "Проверяю"
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "слова"})
+    server.emit("message", {"text": "Первые слова"})
+    server.finish()
+    wait(qt_app, window.send_button.isEnabled)
+    assert window.chat.toPlainText().count("Первые слова") == 1
+    assert "Проверяю" not in window.chat.toPlainText()

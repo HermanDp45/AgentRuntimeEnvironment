@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "usage": {
+    "completion_tokens": 52,
+    "prompt_tokens": 290,
+    "total_tokens": 342,
+    "completion_tokens_details": {
+      "reasoning_tokens": 13
+    }
+  },
+  "final": "The tool returned **7** for `n=7`.",
+  "final_usage": {
+    "completion_tokens": 14,
+    "prompt_tokens": 354,
+    "total_tokens": 368,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "profile": "deepseek",
+  "events": [
+    {
+      "channel": "reasoning_content",
+      "chars": 3,
+      "s": 0.987
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 22,
+      "s": 1.066
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 20,
+      "s": 1.151
+    },
+    {
+      "channel": "reasoning_content",
+      "chars": 1,
+      "s": 1.234
+    },
+    {
+      "channel": "content",
+      "chars": 3,
+      "s": 7.852
+    },
+    {
+      "channel": "content",
+      "chars": 31,
+      "s": 7.852
+    }
+  ]
+}

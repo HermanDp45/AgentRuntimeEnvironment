@@ -3,7 +3,9 @@
 import asyncio
 import json
 import logging
+import os
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -11,6 +13,7 @@ from pathlib import Path
 import httpx2
 
 from agent_harness.clients import SandboxClient, json_request
+from agent_harness.hermes import hermes_run
 from agent_harness.loop import SYSTEM, Engine, Stop
 from agent_harness.tools import failure
 from contracts.v0 import Cancelled, RunState
@@ -61,6 +64,9 @@ class Session:
 class Runtime:
     def __init__(self, model, sandbox_http, config, trace_dir):
         self.model, self.sandbox_http, self.config = model, sandbox_http, config
+        self.backend = os.getenv("HARNESS_BACKEND", "native")
+        if self.backend not in ("native", "hermes"):
+            raise ValueError("Unknown HARNESS_BACKEND")
         self.sessions, self.runs = {}, {}
         self.lock = asyncio.Lock()
         self.trace_dir = Path(trace_dir)
@@ -163,7 +169,8 @@ class Runtime:
                     "exit_code",
                 )
             }
-            self._trace(run, event, metadata)
+            if event != "model_delta":
+                self._trace(run, event, metadata)
             run.changed.set()
 
         async def approve(identifier, data):
@@ -176,18 +183,24 @@ class Runtime:
                 run.pending = None
 
         started = time.monotonic()
-        emit("status", {"phase": "started"})
+        emit("status", {"phase": "started", "harness": self.backend})
         try:
             if run.cancelling:
                 result = Cancelled(status="cancelled")
             else:
-                result = await Engine(self.model, session.sandbox, self.config).run(
-                    session.history,
-                    run.request.message,
-                    approve,
-                    emit,
-                    session.request.model_profile,
+                backend = (
+                    hermes_run(self.model, self.config)
+                    if self.backend == "hermes"
+                    else nullcontext(self.model)
                 )
+                async with backend as model:
+                    result = await Engine(model, session.sandbox, self.config).run(
+                        session.history,
+                        run.request.message,
+                        approve,
+                        emit,
+                        session.request.model_profile,
+                    )
         except Stop as stop:
             result = stop.result
         except Exception:

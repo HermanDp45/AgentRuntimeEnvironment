@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "model": "Qwen/Qwen3.8-27B",
+  "usage": {
+    "prompt_tokens": 308,
+    "total_tokens": 349,
+    "completion_tokens": 41,
+    "completion_tokens_details": {
+      "reasoning_tokens": 14
+    }
+  },
+  "profile": "qwen",
+  "events": []
+}

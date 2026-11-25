@@ -204,6 +204,8 @@ def run_task(client, directory, *, mount=False):
                     row["approvals"].append({"kind": kind, "approved": approved})
                     if kind == "RunCommand" and approved:
                         approved_commands[identifier] = operation["command"]
+                elif data.get("phase") == "started" and "harness" in data:
+                    row["harness"] = data["harness"]
                 elif data.get("phase") == "model_reply":
                     usage = data["usage"]
                     row["tokens_in"] += usage.get("prompt_tokens") or 0
@@ -294,6 +296,7 @@ def main():
         ROOT.parent / "uv.lock",
         ROOT.parent / "services/llm-proxy/testing/baf_replay.json",
         ROOT.parent / "services/harness/config.toml",
+        ROOT.parent / "services/harness/hermes/compose.yml",
         ROOT.parent / "services/sandbox-manager/config.toml",
     ]
     for component in ("services", "client", "contracts"):
