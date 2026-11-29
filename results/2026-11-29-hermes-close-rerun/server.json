@@ -1,0 +1,86 @@
+{
+  "images": {
+    "gateway": "sha256:0bb84d4ae29765014338f3bb6cbadbc02ddf7f85c5caf81903b083ec3fee0ca4",
+    "harness": "sha256:6e1dcac4838fd935a5ec9f3bd1a28de10373461fc0f5cda9cb3e24923a633795",
+    "sandbox-manager": "sha256:25e9bbb2f4d6e4bf4836e0b2326d66bed0104dbc85343d212247f6fbe686cb3f",
+    "hermes": "sha256:96186915f2814f80e95fe198c9b547841cff12ab5df8c86a737e109d9ca623d6",
+    "sandbox-image": "sha256:bb33a554aec048a26aaa620ffe0be18b5f2ec6ff0cc1c99c52610334634d262f",
+    "llm-proxy": "sha256:272a850e39a9e9d40d8936c0e5c8cec9c3c132805af8247b615ffbf53bc5e7a1"
+  },
+  "before_teardown": {
+    "utc": "2026-11-29T15:08:07+00:00",
+    "services": {
+      "gateway": {
+        "routes": {
+          "POST /v0/sessions": {
+            "200": 117
+          },
+          "POST /v0/tasks": {
+            "202": 117
+          },
+          "GET /v0/runs/{id}/events": {
+            "200": 117
+          },
+          "POST /v0/approvals": {
+            "200": 243
+          },
+          "POST /v0/close": {
+            "200": 117
+          }
+        }
+      },
+      "harness": {
+        "routes": {
+          "POST /v0/sessions": {
+            "200": 117
+          },
+          "POST /v0/tasks": {
+            "202": 117
+          },
+          "GET /v0/runs/{id}/events": {
+            "200": 117
+          },
+          "POST /v0/approvals": {
+            "200": 243
+          },
+          "POST /v0/close": {
+            "200": 117
+          }
+        }
+      },
+      "sandbox-manager": {
+        "routes": {
+          "POST /v0/provision": {
+            "200": 129,
+            "409": 5
+          },
+          "POST /v0/exec": {
+            "202": 437
+          },
+          "GET /v0/operations/{id}/events": {
+            "200": 425
+          },
+          "POST /v0/release": {
+            "200": 134
+          },
+          "GET /v0/operations/{id}": {
+            "200": 178
+          },
+          "POST /v0/collect": {
+            "200": 12
+          }
+        },
+        "provision_409_by_caller": {
+          "other": 5
+        }
+      }
+    },
+    "session_containers": 0,
+    "exports": 0
+  },
+  "after_teardown": {
+    "session_containers": 0,
+    "mount_directory_entries": 0,
+    "primary_gateway_health": "ok"
+  }
+}

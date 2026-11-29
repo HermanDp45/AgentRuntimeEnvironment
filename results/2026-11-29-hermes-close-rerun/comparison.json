@@ -1,0 +1,76 @@
+{
+  "baseline": {
+    "attempts": 117,
+    "passes": 45,
+    "per_round": [
+      12,
+      21,
+      12
+    ],
+    "hermes_started": 75,
+    "session_open_409": 42,
+    "all_http_409": 46,
+    "cleanup_error": 3,
+    "hermes_incomplete": 1,
+    "outcomes": {
+      "passed": 45,
+      "check_failed": 19,
+      "cleanup_error": 3,
+      "http_error": 46,
+      "transport": 2,
+      "model": 2
+    },
+    "models": {
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017": 75,
+      "unreported": 42
+    }
+  },
+  "current": {
+    "attempts": 117,
+    "passes": 71,
+    "per_round": [
+      24,
+      24,
+      23
+    ],
+    "hermes_started": 117,
+    "session_open_409": 0,
+    "all_http_409": 5,
+    "cleanup_error": 0,
+    "hermes_incomplete": 2,
+    "outcomes": {
+      "passed": 71,
+      "check_failed": 33,
+      "http_error": 5,
+      "model": 5,
+      "transport": 3
+    },
+    "models": {
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017": 117
+    }
+  },
+  "common_starts": {
+    "n": 75,
+    "before_pass": 45,
+    "current_pass": 46
+  },
+  "new_starts": {
+    "n": 42,
+    "current_pass": 25
+  },
+  "inputs": {
+    "total": 437,
+    "changed": [
+      "baf/runner.py",
+      "client/api.py",
+      "client/cli.py",
+      "client/gui.py"
+    ],
+    "equal_task_files": 383
+  },
+  "matched_outcomes": {
+    "both_pass": 41,
+    "only_before_pass": 4,
+    "only_current_pass": 30
+  }
+}
