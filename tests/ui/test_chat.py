@@ -116,6 +116,7 @@ class Server:
         if path == "/v0/close":
             self.closed = True
             self.finish("cancelled")
+            return httpx2.Response(200, json={**body, "type": "released"})
         if path.endswith("/files"):
             return httpx2.Response(200, json={"files": self.files})
         return httpx2.Response(200, json={})
@@ -271,6 +272,27 @@ def test_close_failure_keeps_window_until_retry(qt_app, chat, monkeypatch):
     window.close()
     wait(qt_app, lambda: not window.isVisible())
     assert server.closed
+
+
+def test_lost_close_response_closes_window_with_one_click(qt_app, chat, monkeypatch):
+    window, server = chat
+    connect(qt_app, window)
+    original = server.handle
+
+    def lose_reply(request):
+        result = original(request)
+        if request.url.path == "/v0/close":
+            raise httpx2.ReadTimeout("lost reply", request=request)
+        return result
+
+    fresh = httpx2.Client(transport=httpx2.MockTransport(original))
+    monkeypatch.setattr(server, "handle", lose_reply)
+    monkeypatch.setattr(httpx2, "Client", lambda **kwargs: fresh)
+    window.close()
+    wait(qt_app, lambda: not window.isVisible())
+    closes = [body["session_id"] for _, path, body in server.requests if path == "/v0/close"]
+    assert closes == [window.session, window.session]
+    assert fresh.is_closed
 
 
 def test_lost_task_response_observes_same_run(qt_app, chat, monkeypatch):

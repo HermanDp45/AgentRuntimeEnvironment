@@ -6,6 +6,13 @@ import pytest
 from baf.runner import TASKS, run_task
 
 
+def acknowledged(request):
+    if request.url.path == "/v0/close":
+        body = json.loads(request.content)
+        return httpx2.Response(200, json={**body, "type": "released"})
+    return httpx2.Response(200, json={})
+
+
 @pytest.mark.parametrize("command_ran, expected", [(True, "passed"), (False, "check_failed")])
 def test_baf_requires_both_checked_file_and_successful_command(command_ran, expected):
     decisions = {}
@@ -61,7 +68,7 @@ def test_baf_requires_both_checked_file_and_successful_command(command_ran, expe
                     "files": {"answer.txt": {"content": "17\n", "sha256": "a" * 64}},
                 },
             )
-        return httpx2.Response(200, json={})
+        return acknowledged(request)
 
     with httpx2.Client(base_url="http://test", transport=httpx2.MockTransport(handle)) as client:
         row = run_task(client, TASKS["B5.1"])
@@ -84,7 +91,7 @@ def test_lost_task_response_does_not_repost_and_closes_session():
         requests.append(request.url.path)
         if request.url.path == "/v0/tasks":
             raise httpx2.ReadTimeout("lost response", request=request)
-        return httpx2.Response(200, json={})
+        return acknowledged(request)
 
     with httpx2.Client(base_url="http://test", transport=httpx2.MockTransport(handle)) as client:
         row = run_task(client, TASKS["B1.1"])
@@ -114,7 +121,7 @@ def test_hidden_validation_transport_failure_cannot_pass(monkeypatch):
                     },
                 },
             )
-        return httpx2.Response(200, json={})
+        return acknowledged(request)
 
     def unavailable(*args):
         raise httpx2.ReadTimeout("validation unavailable")
@@ -126,10 +133,20 @@ def test_hidden_validation_transport_failure_cannot_pass(monkeypatch):
     assert row["pass"] is False
 
 
-def test_malformed_close_still_stops_mount_export(monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    "failure, reason, attempts",
+    [
+        ("malformed", "ValidationError", 1),
+        ("other_session", "ValueError", 1),
+        ("disconnected", "RemoteProtocolError", 2),
+    ],
+)
+def test_unconfirmed_close_records_session_and_stops_export(
+    monkeypatch, tmp_path, failure, reason, attempts
+):
     from contextlib import contextmanager
 
-    stopped = []
+    stopped, closes = [], []
 
     @contextmanager
     def workspace(source, session, ssh_host, ssh_control):
@@ -144,11 +161,30 @@ def test_malformed_close_still_stops_mount_export(monkeypatch, tmp_path):
                 200, text='data: {"type":"run.result","result":{"status":"error"}}\n\n'
             )
         if request.url.path == "/v0/close":
+            assert not stopped
+            closes.append(json.loads(request.content)["session_id"])
+            if failure == "disconnected":
+                raise httpx2.RemoteProtocolError("disconnected", request=request)
+            if failure == "other_session":
+                return httpx2.Response(
+                    200,
+                    json={
+                        "version": "0",
+                        "type": "released",
+                        "session_id": "00000000-0000-4000-8000-000000000000",
+                    },
+                )
             return httpx2.Response(200, text="broken JSON")
         return httpx2.Response(200, json={})
 
     monkeypatch.setattr("baf.runner.mounted_fixture", workspace)
     with httpx2.Client(base_url="http://test", transport=httpx2.MockTransport(handle)) as client:
+        factory = httpx2.Client
+        monkeypatch.setattr(
+            httpx2, "Client", lambda **kw: factory(transport=httpx2.MockTransport(handle), **kw)
+        )
         row = run_task(client, TASKS["B6.1"], mount=True)
     assert row["outcome"] == "cleanup_error" and row["pass"] is False
+    assert closes == [row["session_id"]] * attempts
+    assert reason in row["reason"]
     assert stopped == [True]

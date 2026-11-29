@@ -819,7 +819,7 @@ class ChatWindow(QMainWindow):
             return
         self.release_started = True
         self.job(
-            lambda: api.post(self.client, "/v0/close", "session.close", session_id=self.session),
+            lambda: api.close_session(self.client, self.session),
             lambda _: None,
             self.close_failed,
         )

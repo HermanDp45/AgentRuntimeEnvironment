@@ -95,8 +95,8 @@ def main():
         finally:
             if created:
                 try:
-                    post("/v0/close", "session.close", session_id=session)
-                except httpx2.HTTPError:
+                    api.close_session(client, session)
+                except (httpx2.HTTPError, ValueError):
                     print("Не удалось подтвердить закрытие сессии.", flush=True)
     return 1
 

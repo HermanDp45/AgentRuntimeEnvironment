@@ -260,10 +260,20 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
     finally:
         # close идемпотентен и отменяет активную задачу, даже если ответ POST потерялся.
         try:
-            api.post(client, "/v0/close", "session.close", session_id=session_id)
-        except (httpx2.HTTPError, ValueError):
+            api.close_session(client, session_id)
+        except (httpx2.HTTPError, ValueError) as error:
+            detail = (
+                f"HTTP {error.response.status_code}"
+                if isinstance(error, httpx2.HTTPStatusError)
+                else type(error).__name__
+            )
             row.update(
-                {"pass": False, "outcome": "cleanup_error", "reason": "Закрытие не подтверждено"}
+                {
+                    "pass": False,
+                    "outcome": "cleanup_error",
+                    "session_id": session_id,
+                    "reason": f"Закрытие не подтверждено ({detail})",
+                }
             )
         finally:
             resources.close()
