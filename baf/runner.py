@@ -13,7 +13,7 @@ import time
 from contextlib import ExitStack, closing
 from datetime import UTC, datetime
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from xml.etree import ElementTree
 
 import httpx2
@@ -141,7 +141,7 @@ def validate_code(files, tests):
             api.post(sandbox, "/v0/release", "release", session_id=session)
 
 
-def run_task(client, directory, *, mount=False):
+def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None, model=None):
     task = yaml.safe_load((directory / "task.yaml").read_text())
     if task.get("requires_mount") and not mount:
         raise ValueError(f"{task['id']} requires --mount")
@@ -170,11 +170,15 @@ def run_task(client, directory, *, mount=False):
     approved_commands = {}
     completed_commands = set()
     try:
+        payload = {"files": files}
         if mount:
-            local, payload = resources.enter_context(mounted_fixture(directory / "fixture"))
-            api.post(client, "/v0/sessions", "session.create", session_id=session_id, **payload)
-        else:
-            api.post(client, "/v0/sessions", "session.fixture", session_id=session_id, files=files)
+            local, payload = resources.enter_context(
+                mounted_fixture(directory / "fixture", UUID(session_id), ssh_host, ssh_control)
+            )
+        if model:
+            payload["model_profile"] = model
+        kind = "session.create" if mount else "session.fixture"
+        api.post(client, "/v0/sessions", kind, session_id=session_id, **payload)
         api.post(client, "/v0/tasks", "task", **run, message="\n".join(task["messages"]))
         with closing(
             api.events(client, run_id, stopped=lambda: time.monotonic() >= deadline)
@@ -273,12 +277,25 @@ def main():
     parser.add_argument("--suite", choices=["smoke", "full"], default="smoke")
     parser.add_argument("--task", action="append", choices=TASKS)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--mount", action="store_true", help="Локальный Docker Desktop")
+    parser.add_argument("--mount", action="store_true", help="Подключать папку клиента")
+    parser.add_argument("--ssh", help="SSH-назначение сервера для подключения папки")
+    parser.add_argument("--ssh-control", help="Сокет открытого SSH-соединения")
+    parser.add_argument("--model", choices=("deepseek", "qwen"))
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("--repeat must be positive")
+    if args.ssh and not args.mount:
+        parser.error("--ssh requires --mount")
+    if args.ssh_control and not args.ssh:
+        parser.error("--ssh-control requires --ssh")
     selected = args.task or (SMOKE if args.suite == "smoke" else list(TASKS))
+    if (
+        args.ssh
+        and not os.getenv("SANDBOX_TEST_URL")
+        and any((TASKS[i] / "hidden_tests.py").exists() for i in selected)
+    ):
+        parser.error("Set SANDBOX_TEST_URL to the forwarded remote sandbox-manager port")
     if not args.mount and any(
         yaml.safe_load((TASKS[i] / "task.yaml").read_text()).get("requires_mount") for i in selected
     ):
@@ -297,6 +314,7 @@ def main():
         ROOT.parent / "services/llm-proxy/testing/baf_replay.json",
         ROOT.parent / "services/harness/config.toml",
         ROOT.parent / "services/harness/hermes/compose.yml",
+        ROOT.parent / "services/sandbox-manager/compose.remote.yml",
         ROOT.parent / "services/sandbox-manager/config.toml",
     ]
     for component in ("services", "client", "contracts"):
@@ -311,6 +329,8 @@ def main():
     manifest = {
         "suite": args.suite,
         "mount": args.mount,
+        "mount_transport": "ssh" if args.ssh else "local" if args.mount else None,
+        "model_profile": args.model,
         "repeat": args.repeat,
         "tasks": selected,
         "python": platform.python_version(),
@@ -330,7 +350,14 @@ def main():
         api.connect(args.url, os.getenv("CLIENT_TOKEN", "local-dev-token")) as client,
     ):
         for identifier, repeat in ((i, r) for i in selected for r in range(1, args.repeat + 1)):
-            row = run_task(client, TASKS[identifier], mount=args.mount)
+            row = run_task(
+                client,
+                TASKS[identifier],
+                mount=args.mount,
+                ssh_host=args.ssh,
+                ssh_control=args.ssh_control,
+                model=args.model,
+            )
             row["repeat"] = repeat
             results.write(json.dumps(row, ensure_ascii=False) + "\n")
             results.flush()

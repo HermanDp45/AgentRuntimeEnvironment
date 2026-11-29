@@ -2,9 +2,12 @@
 
 import json
 import os
+import select
+import socket
 import socketserver
+import subprocess
+import sys
 import tempfile
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 
@@ -95,22 +98,49 @@ def conversation(pipe, request):
 
 class Worker(socketserver.BaseRequestHandler):
     def handle(self):
-        with tempfile.TemporaryDirectory() as home, self.request.makefile("rwb") as pipe:
-            os.environ.update(HERMES_HOME=home, HOME=home, XDG_CACHE_HOME=home)
-            os.chdir(home)
-            raw = pipe.readline(2 * 1024 * 1024)
-            if raw.endswith(b"\n"):
-                with open(os.devnull, "w") as log, redirect_stdout(log), redirect_stderr(log):
-                    try:
-                        conversation(pipe, json.loads(raw))
-                    except Exception:
-                        pipe.write(b'{"type":"error"}\n')
+        # Hermes может ждать повтора запроса после отмены задачи и закрытия сокета.
+        watcher = select.poll()
+        watcher.register(self.request, select.POLLRDHUP | select.POLLHUP | select.POLLERR)
+        with (
+            tempfile.TemporaryDirectory() as home,
+            subprocess.Popen(
+                [sys.executable, __file__, "--conversation", str(self.request.fileno())],
+                cwd=home,
+                env={**os.environ, "HERMES_HOME": home, "HOME": home, "XDG_CACHE_HOME": home},
+                pass_fds=(self.request.fileno(),),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            ) as worker,
+        ):
+            try:
+                while worker.poll() is None and not watcher.poll(250):
+                    pass
+            finally:
+                if worker.poll() is None:
+                    worker.kill()
 
 
-if __name__ == "__main__":
+def serve():
     path = Path("/bridge/hermes.sock")
     path.unlink(missing_ok=True)
     with socketserver.ForkingUnixStreamServer(str(path), Worker) as server:
         server.max_children = 4
         path.chmod(0o600)
         server.serve_forever()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--conversation"]:
+        with (
+            socket.socket(fileno=int(sys.argv[2])) as connection,
+            connection.makefile("rwb") as pipe,
+        ):
+            raw = pipe.readline(2 * 1024 * 1024)
+            if raw.endswith(b"\n"):
+                try:
+                    conversation(pipe, json.loads(raw))
+                except Exception:
+                    pipe.write(b'{"type":"error"}\n')
+    else:
+        serve()

@@ -132,7 +132,7 @@ def test_malformed_close_still_stops_mount_export(monkeypatch, tmp_path):
     stopped = []
 
     @contextmanager
-    def workspace(source):
+    def workspace(source, session, ssh_host, ssh_control):
         try:
             yield tmp_path, {"port": 12345, "export_token": "x" * 43}
         finally:
