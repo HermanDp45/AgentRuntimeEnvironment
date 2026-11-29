@@ -1,0 +1,39 @@
+{
+  "during": {
+    "utc": "2026-11-29T12:22:56+00:00",
+    "session_containers": 4,
+    "exports": 1,
+    "http_409_by_service": {
+      "gateway": {
+        "POST /v0/sessions": 42
+      },
+      "harness": {
+        "POST /v0/sessions": 42
+      },
+      "sandbox-manager": {
+        "POST /v0/provision": 5
+      }
+    }
+  },
+  "at_end_before_teardown": {
+    "utc": "2026-11-29T12:27:55+00:00",
+    "session_containers": 2,
+    "exports": 0,
+    "http_409_by_service": {
+      "gateway": {
+        "POST /v0/sessions": 42
+      },
+      "harness": {
+        "POST /v0/sessions": 42
+      },
+      "sandbox-manager": {
+        "POST /v0/provision": 5
+      }
+    }
+  },
+  "after_teardown": {
+    "session_containers": 0,
+    "mount_directory_entries": 0,
+    "primary_gateway_health": "ok"
+  }
+}
