@@ -1,0 +1,49 @@
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 1}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "b3db19f8-80ba-4c36-b808-93b7960c3347", "kind": "ReadFile"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "b3db19f8-80ba-4c36-b808-93b7960c3347", "kind": "ReadFile", "status": "ok"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "a1827651-f415-4db0-8cc4-35302ac04da9", "kind": "ReadFile"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "a1827651-f415-4db0-8cc4-35302ac04da9", "kind": "ReadFile", "status": "ok"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 2}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "2bfd8757-16aa-4622-ada0-dc36840d55d0", "kind": "RunCommand"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 3}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "815a365b-b0bc-43e8-b06b-977c1f3941d9", "kind": "ReadFile"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "815a365b-b0bc-43e8-b06b-977c1f3941d9", "kind": "ReadFile", "status": "error"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 4}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "682a0174-dc9d-4227-9a54-12f9f7371e1b", "kind": "WriteFile"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "2297ecac-f183-403b-b227-0d3dbb6b8e7f", "kind": "ReadFile", "status": "error"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "682a0174-dc9d-4227-9a54-12f9f7371e1b", "kind": "WriteFile", "status": "ok"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 5}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "requested", "operation_id": "7effb9c8-df29-4986-8d6a-6cdc1d30aa1d", "kind": "ReadFile"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "executed", "operation_id": "7effb9c8-df29-4986-8d6a-6cdc1d30aa1d", "kind": "ReadFile", "status": "ok"}
+{"run_id": "3fa564f4-9670-4414-97e9-3f654c8cd95e", "phase": "model_reply", "model_call": 6}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "model_reply", "model_call": 1}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "requested", "operation_id": "23c46f51-1d57-4d50-af2a-a9fc5a8d3629", "kind": "RunCommand"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "executed", "operation_id": "23c46f51-1d57-4d50-af2a-a9fc5a8d3629", "kind": "RunCommand", "status": "ok"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "model_reply", "model_call": 2}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "requested", "operation_id": "1a1b7905-3ea6-431c-b57e-e0c7864284cf", "kind": "ReadFile"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "executed", "operation_id": "1a1b7905-3ea6-431c-b57e-e0c7864284cf", "kind": "ReadFile", "status": "ok"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "requested", "operation_id": "81c3f330-da2c-46ff-abf2-9d464b122612", "kind": "ReadFile"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "executed", "operation_id": "81c3f330-da2c-46ff-abf2-9d464b122612", "kind": "ReadFile", "status": "ok"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "model_reply", "model_call": 3}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "requested", "operation_id": "694a889f-e604-483e-b520-f7cb745d8e71", "kind": "WriteFile"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "executed", "operation_id": "164af986-72d1-4d6e-9e49-63180a6983ac", "kind": "ReadFile", "status": "error"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "executed", "operation_id": "694a889f-e604-483e-b520-f7cb745d8e71", "kind": "WriteFile", "status": "ok"}
+{"run_id": "91abb7ef-4b6c-4f31-a54b-b1398879b1b3", "phase": "model_reply", "model_call": 4}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 1}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "7eb986dc-1c9e-477a-9a93-80337fbe60c1", "kind": "ReadFile"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "7eb986dc-1c9e-477a-9a93-80337fbe60c1", "kind": "ReadFile", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "0ba23cdd-be7b-4691-afbe-816888e6499e", "kind": "RunCommand"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 2}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "91420bfc-c411-4f31-8bec-708bc74fe31b", "kind": "ReadFile"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "91420bfc-c411-4f31-8bec-708bc74fe31b", "kind": "ReadFile", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 3}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "44de3932-c992-4844-9a72-a6938bea839c", "kind": "ReadFile"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "44de3932-c992-4844-9a72-a6938bea839c", "kind": "ReadFile", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 4}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "fd95ef4c-b9d3-49d7-9189-77ba4237da74", "kind": "WriteFile"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "9f2b30ee-c025-468d-acee-a6915b5c6e5c", "kind": "ReadFile", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "fd95ef4c-b9d3-49d7-9189-77ba4237da74", "kind": "WriteFile", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 5}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "requested", "operation_id": "1496d89f-c1b0-4912-85c2-12de82690f61", "kind": "RunCommand"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "executed", "operation_id": "1496d89f-c1b0-4912-85c2-12de82690f61", "kind": "RunCommand", "status": "ok"}
+{"run_id": "552cdaeb-bce4-43bd-be60-eac6f9299332", "phase": "model_reply", "model_call": 6}

@@ -62,9 +62,12 @@ def conversation(pipe, request):
         def _execute_tool_calls(
             self, assistant_message, messages, effective_task_id, api_call_count=0
         ):
-            ids = [call.id for call in assistant_message.tool_calls]
-            results = exchange({"type": "tools", "ids": ids})
-            if [x.get("tool_call_id") for x in results] != ids:
+            calls = [
+                {"id": call.id, "name": call.function.name, "arguments": call.function.arguments}
+                for call in assistant_message.tool_calls
+            ]
+            results = exchange({"type": "tools", "calls": calls})
+            if [x.get("tool_call_id") for x in results] != [call["id"] for call in calls]:
                 raise ValueError("Unexpected tool results")
             messages.extend(results)
 
