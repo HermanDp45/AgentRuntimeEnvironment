@@ -77,12 +77,13 @@ def thousands(number):
 
 HEADER = (
     "| Пара | Успехи по проходам, из 39 | Всего | Доля и 95% интервал | "
-    "Время попытки, медиана / p95, с | Токены, вход / выход | Отказы в командах |"
+    "Время попытки, медиана / p95, с | Токены, вход / выход | Отказы в командах | "
+    "Транспортных сбоев | Доля без них |"
 )
 
 
 def overview(root, series):
-    lines = [HEADER, "|---|---|---:|---|---|---|---:|"]
+    lines = [HEADER, "|---|---|---:|---|---|---|---:|---:|---|"]
     numbers = {}
     for name, label in PAIRS:
         data = series.get(name)
@@ -94,12 +95,19 @@ def overview(root, series):
         seconds = [row["seconds"] for row in rows]
         denied = sum(denied_command(row) for row in rows)
         low, high = wilson(passed, len(rows))
+        # Канал клиента обрывает часть попыток до чекера; доля без них показывает,
+        # что измерялось бы при устойчивом канале, и приводится рядом с основной.
+        transport = sum(row["outcome"] == "transport" for row in rows)
+        reached = len(rows) - transport
         numbers[name] = {
             "passed": passed,
             "n": len(rows),
             "by_round": by_round,
             "share": round(100 * passed / len(rows), 1),
             "wilson95": [low, high],
+            "transport_attempts": transport,
+            "share_without_transport": round(100 * passed / reached, 1),
+            "wilson95_without_transport": wilson(passed, reached),
             "median_s": round(statistics.median(seconds), 3),
             "p95_s": round(percentile(seconds, 0.95), 3),
             "tokens_in": sum(row["tokens_in"] for row in rows),
@@ -115,7 +123,9 @@ def overview(root, series):
             f"| {label} | {' / '.join(map(str, by_round))} | {passed}/{len(rows)} | "
             f"{stats['share']}% ({low}–{high}) | "
             f"{stats['median_s']:.3f} / {stats['p95_s']:.3f} | "
-            f"{thousands(stats['tokens_in'])} / {thousands(stats['tokens_out'])} | {denied} |"
+            f"{thousands(stats['tokens_in'])} / {thousands(stats['tokens_out'])} | {denied} | "
+            f"{stats['transport_attempts']} | {stats['share_without_transport']}% "
+            f"({stats['wilson95_without_transport'][0]}–{stats['wilson95_without_transport'][1]}) |"
         )
     return numbers, lines
 
