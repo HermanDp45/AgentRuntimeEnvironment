@@ -1,0 +1,5 @@
+2026/12/04 00:13:41 NOTICE: /run/are-workdirs/ecf519ec4db247fda36d8227cd4eb9c0: Unmounted rclone mount
+B7.2: passed (ok)
+2026/12/04 00:14:12 NOTICE: /run/are-workdirs/4cd6db9bba394406a72ef08b701945da: Unmounted rclone mount
+C4: passed (ok)
+Результаты в results/2026-12-04-control/pilot-fixes/native-deepseek.jsonl

@@ -56,6 +56,11 @@ def check(task, work):
                 if json.dumps(actual, sort_keys=True) != json.dumps(rule["json"], sort_keys=True):
                     got = json.dumps(actual, ensure_ascii=False, sort_keys=True)[:160]
                     failures.append(f"{name}: {describe(rule['json'], actual)}; фактически {got}")
+            elif "lines" in rule:
+                # Множество строк: порядок ответа не важен, повторы и лишние строки недопустимы.
+                lines = [line.strip() for line in data.decode("utf-8").splitlines()]
+                if sorted(line for line in lines if line) != sorted(rule["lines"]):
+                    failures.append(f"{name}: множество строк не совпадает с эталоном")
             elif "text" in rule:
                 text = data.decode(rule.get("encoding", "utf-8"))
                 if rule.get("strip", False):

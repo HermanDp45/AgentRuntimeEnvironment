@@ -1,0 +1,5 @@
+usage: {"completion_tokens": 20, "prompt_tokens": 43, "total_tokens": 63, "completion_tokens_details": {"reasoning_tokens": 17}}
+content: '391' | reasoning chars: 56
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017
+HTTP 200 total=0.685164s
+2026-12-03T22:58:43Z

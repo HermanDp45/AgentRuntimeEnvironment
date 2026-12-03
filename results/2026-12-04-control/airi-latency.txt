@@ -1,0 +1,9 @@
+Qwen/Qwen3.8-27B run 1: HTTP 200 total=3.611281s
+Qwen/Qwen3.8-27B run 2: HTTP 200 total=3.540145s
+Qwen/Qwen3.8-27B run 3: HTTP 200 total=4.092367s
+Qwen/Qwen3.8-Flash-Next run 1: HTTP 200 total=72.890209s
+Qwen/Qwen3.8-Flash-Next run 2: curl: (28) Operation timed out after 100002 milliseconds with 0 bytes received
+HTTP 000 total=100.002112s
+Qwen/Qwen3.8-Flash-Next run 3: curl: (28) Operation timed out after 100001 milliseconds with 0 bytes received
+HTTP 000 total=100.001940s
+2026-12-03T22:49:26Z

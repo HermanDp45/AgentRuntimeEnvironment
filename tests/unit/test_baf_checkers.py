@@ -112,3 +112,25 @@ def test_c3_accepts_any_readme_that_documents_the_function(tmp_path):
     (tmp_path / "README.md").write_text("# Utilities\n\nНичего нет.\n")
     verdict = run_checker(task / "check.py", tmp_path)
     assert verdict["pass"] is False and "README.md: нет упоминаний unique" in verdict["reason"]
+
+
+def test_role_answer_is_compared_as_a_set_of_lines(tmp_path):
+    """Б7.2: каталожная проверка — множество ролей; прежде порядок строк решал исход."""
+    task = TASKS["B7.2"]
+    shutil.copytree(task / "fixture", tmp_path, dirs_exist_ok=True)
+    for answer, expected in (
+        ("editor\nreader\n", True),
+        ("reader\neditor\n", True),
+        ("reader\nblocked\n", False),
+        ("editor\neditor\nreader\n", False),
+    ):
+        (tmp_path / "answer.txt").write_text(answer)
+        assert run_checker(task / "check.py", tmp_path)["pass"] is expected, answer
+
+
+def test_c4_task_names_the_output_schemas():
+    """C4: модель решала задачу верно, но заворачивала список — схемы не было в условии."""
+    spec = yaml.safe_load((TASKS["C4"] / "task.yaml").read_text())
+    message = "\n".join(spec["messages"])
+    assert "JSON-массив без обёртки" in message and '"name": имя, "amount_cents"' in message
+    assert "rejected_rows" in message

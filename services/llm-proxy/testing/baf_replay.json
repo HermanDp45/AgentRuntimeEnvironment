@@ -521,7 +521,7 @@
       }
     }
   ],
-  "По raw.csv нормализуй суммы в копейки, сохрани clean.json, затем создай report.json с total_cents и rejected_rows. Неоднозначную сумму 1,2,3 исключи, номера строк с учётом заголовка.": [
+  "По raw.csv нормализуй суммы в копейки, сохрани clean.json, затем создай report.json с total_cents и rejected_rows. Неоднозначную сумму 1,2,3 исключи, номера строк с учётом заголовка. Схемы выходов: clean.json — JSON-массив без обёртки, каждая запись ровно {\"name\": имя, \"amount_cents\": целое число копеек} в порядке исходных строк; report.json — {\"total_cents\": сумма amount_cents, \"rejected_rows\": массив номеров исключённых строк}.": [
     {
       "name": "read_file",
       "arguments": {

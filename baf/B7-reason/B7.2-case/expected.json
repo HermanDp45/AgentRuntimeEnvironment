@@ -1,8 +1,10 @@
 {
   "outputs": {
     "answer.txt": {
-      "text": "editor\nreader",
-      "strip": true
+      "lines": [
+        "editor",
+        "reader"
+      ]
     }
   }
 }
