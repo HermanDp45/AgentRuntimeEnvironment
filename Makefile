@@ -87,6 +87,9 @@ build-client:
 	uv sync --frozen --group gui --group packaging
 	PYINSTALLER_CONFIG_DIR=$(CURDIR)/.cache/pyinstaller uv run --frozen --offline --group gui --group packaging pyinstaller --noconfirm --windowed --onedir --name AgentRuntime --paths . --specpath build --distpath dist --workpath build/pyinstaller client/desktop.py
 
-bench-fs bench-sandbox:
-	@printf '%s\n' '$@: ещё не реализовано; см. TASKS.md' >&2
-	@exit 2
+# Замеры A-3.6 и A-5.6: нужен работающий стек; BENCH_ARGS задаёт --manager, --ssh и --output.
+bench-fs:
+	uv run --frozen --offline python -m bench.fs $(BENCH_ARGS)
+
+bench-sandbox:
+	uv run --frozen --offline python -m bench.sandbox $(BENCH_ARGS)
