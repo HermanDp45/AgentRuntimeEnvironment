@@ -27,6 +27,8 @@ from contracts.v0 import Collection, FileData
 ROOT = Path(__file__).resolve().parent
 TASKS = {path.parent.name.split("-")[0]: path.parent for path in sorted(ROOT.glob("*/*/task.yaml"))}
 SMOKE = [f"B{n}.1" for n in range(1, 9)] + ["B9.1", "B9.2", "B9.3"]
+# Скрытые проверки делят слоты сессий с агентными; занятый слот ждём, а не засчитываем как отказ.
+HIDDEN_SLOT_WAIT_S = 120
 
 
 def fixture_files(directory):
@@ -65,6 +67,28 @@ def run_checker(checker, directory):
     return {"pass": verdict["pass"], "reason": verdict["reason"]}
 
 
+def provision_hidden(sandbox, session, files):
+    """Возвращает число ожиданий свободного слота менеджера."""
+    waits = 0
+    deadline = time.monotonic() + HIDDEN_SLOT_WAIT_S
+    while True:
+        response = sandbox.post(
+            "/v0/provision",
+            json={"version": "0", "type": "provision", "session_id": session, "files": files},
+        )
+        busy = False
+        if response.status_code == 409:
+            try:
+                busy = response.json().get("error", {}).get("code") == "session_limit"
+            except ValueError:
+                pass
+        if not busy or time.monotonic() >= deadline:
+            response.raise_for_status()
+            return waits
+        waits += 1
+        time.sleep(0.5)
+
+
 def validate_code(files, tests):
     """Скрытые тесты исполняются через существующий протокол изолированного менеджера."""
     session = str(uuid4())
@@ -83,13 +107,12 @@ def validate_code(files, tests):
         trust_env=False,
         follow_redirects=False,
     ) as sandbox:
+        waits = 0
         try:
-            api.post(
+            waits = provision_hidden(
                 sandbox,
-                "/v0/provision",
-                "provision",
-                session_id=session,
-                files={
+                session,
+                {
                     **{name: data.content for name, data in files.items()},
                     "test_hidden.py": test_source,
                 },
@@ -113,32 +136,33 @@ def validate_code(files, tests):
                 response.raise_for_status()
                 state = response.json()
                 if state["state"] == "finished":
-                    if state["result"]["status"] != "ok":
-                        return False
-                    collected = api.post(sandbox, "/v0/collect", "collect", session_id=session)
-                    evidence = Collection.model_validate(collected).files.get(report)
-                    if evidence is None:
-                        return False
-                    try:
-                        root = ElementTree.fromstring(evidence.content)
-                    except ElementTree.ParseError:
-                        return False
-                    cases = root.findall(".//testcase")
-                    # exit(0) при импорте не означает, что pytest выполнил проверки.
-                    return (
-                        len(cases) == len(expected)
-                        and {case.get("name") for case in cases} == expected
-                        and all(case.get("classname") == "test_hidden" for case in cases)
-                        and all(
-                            case.find(tag) is None
-                            for case in cases
-                            for tag in ("failure", "error", "skipped")
-                        )
-                    )
+                    return judge(sandbox, session, report, state["result"], expected), waits
                 time.sleep(0.05)
-            return False
+            return False, waits
         finally:
             api.post(sandbox, "/v0/release", "release", session_id=session)
+
+
+def judge(sandbox, session, report, result, expected):
+    """Отчёт pytest должен содержать ровно скрытые проверки, все успешные."""
+    if result["status"] != "ok":
+        return False
+    collected = api.post(sandbox, "/v0/collect", "collect", session_id=session)
+    evidence = Collection.model_validate(collected).files.get(report)
+    if evidence is None:
+        return False
+    try:
+        root = ElementTree.fromstring(evidence.content)
+    except ElementTree.ParseError:
+        return False
+    cases = root.findall(".//testcase")
+    # exit(0) при импорте не означает, что pytest выполнил проверки.
+    return (
+        len(cases) == len(expected)
+        and {case.get("name") for case in cases} == expected
+        and all(case.get("classname") == "test_hidden" for case in cases)
+        and all(case.find(tag) is None for case in cases for tag in ("failure", "error", "skipped"))
+    )
 
 
 def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None, model=None):
@@ -239,10 +263,13 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
                         for name in hidden_files
                     }
             if row["pass"] and (directory / "hidden_tests.py").exists():
-                if not validate_code(
+                passed, waits = validate_code(
                     {name: result_files[name] for name in hidden_files},
                     directory / "hidden_tests.py",
-                ):
+                )
+                if waits:
+                    row["hidden_waits"] = waits
+                if not passed:
                     row.update({"pass": False, "reason": "Скрытые тесты не прошли"})
             if row["pass"] and completed_commands != set(commands):
                 row.update(

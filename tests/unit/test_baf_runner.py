@@ -3,7 +3,88 @@ import json
 import httpx2
 import pytest
 
-from baf.runner import TASKS, run_task
+from baf.runner import TASKS, run_task, validate_code
+from contracts.v0 import FileData
+
+
+def hidden_sandbox(monkeypatch, on_provision):
+    """Менеджер сандбоксов, который отвечает на запросы скрытой проверки."""
+    state = {}
+
+    def handle(request):
+        path = request.url.path
+        if path == "/v0/provision":
+            return on_provision(json.loads(request.content), state)
+        if path == "/v0/exec":
+            state["report"] = json.loads(request.content)["operation"]["command"].split("=")[-1]
+            return httpx2.Response(202, json={"state": "running"})
+        if path == "/v0/collect":
+            junit = (
+                '<testsuites><testsuite><testcase name="test_slug" classname="test_hidden"/>'
+                "</testsuite></testsuites>"
+            )
+            return httpx2.Response(
+                200,
+                json={
+                    "version": "0",
+                    "type": "collection",
+                    "session_id": json.loads(request.content)["session_id"],
+                    "files": {state["report"]: {"content": junit, "sha256": "a" * 64}},
+                },
+            )
+        if path.startswith("/v0/operations/"):
+            return httpx2.Response(200, json={"state": "finished", "result": {"status": "ok"}})
+        return httpx2.Response(200, json={})
+
+    factory = httpx2.Client
+    monkeypatch.setattr(
+        httpx2, "Client", lambda **kw: factory(transport=httpx2.MockTransport(handle), **kw)
+    )
+    monkeypatch.setattr("baf.runner.time.sleep", lambda seconds: None)
+
+
+def test_hidden_validation_waits_for_a_free_session_slot(monkeypatch, tmp_path):
+    """Занятые агентами слоты не превращают скрытую проверку в HTTP 409."""
+    attempts = []
+
+    def busy_then_free(body, state):
+        attempts.append(body["session_id"])
+        if len(attempts) < 3:
+            return httpx2.Response(409, json={"error": {"code": "session_limit"}})
+        return httpx2.Response(200, json={})
+
+    hidden_sandbox(monkeypatch, busy_then_free)
+    tests = tmp_path / "hidden_tests.py"
+    tests.write_text("def test_slug():\n    assert True\n")
+    code = {"slug.py": FileData(content="def slugify(text): ...\n", sha256="b" * 64)}
+
+    assert validate_code(code, tests) == (True, 2)
+    assert len(attempts) == 3 and len(set(attempts)) == 1
+
+
+def test_hidden_validation_gives_up_when_no_slot_is_freed(monkeypatch, tmp_path):
+    monkeypatch.setattr("baf.runner.HIDDEN_SLOT_WAIT_S", 0)
+    hidden_sandbox(
+        monkeypatch,
+        lambda body, state: httpx2.Response(409, json={"error": {"code": "session_limit"}}),
+    )
+    tests = tmp_path / "hidden_tests.py"
+    tests.write_text("def test_slug():\n    assert True\n")
+
+    with pytest.raises(httpx2.HTTPStatusError):
+        validate_code({"slug.py": FileData(content="x\n", sha256="b" * 64)}, tests)
+
+
+def test_hidden_validation_does_not_wait_on_other_conflicts(monkeypatch, tmp_path):
+    hidden_sandbox(
+        monkeypatch,
+        lambda body, state: httpx2.Response(409, json={"error": {"code": "session_conflict"}}),
+    )
+    tests = tmp_path / "hidden_tests.py"
+    tests.write_text("def test_slug():\n    assert True\n")
+
+    with pytest.raises(httpx2.HTTPStatusError):
+        validate_code({"slug.py": FileData(content="x\n", sha256="b" * 64)}, tests)
 
 
 def acknowledged(request):
