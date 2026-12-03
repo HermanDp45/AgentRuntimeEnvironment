@@ -16,6 +16,8 @@ IMAGE = (
     "rclone/rclone:1.75.2@sha256:2687085f718d3c628f7fdfb77c52a1d344332aed543110bb88088f2c70d43eb5"
 )
 HOST = "host.docker.internal"
+PROBE_ATTEMPTS = 3  # по 5 с на запрос: канал клиента может колебаться секундами
+WRITE_TIMEOUT_S = 30  # файл ответа идёт через тот же канал; исход записи обязан быть известен
 
 
 class MountedWorkdir:
@@ -122,13 +124,18 @@ class MountedWorkdir:
             raise
 
     def check_export(self):
-        try:
-            with self.http() as client:
-                response = client.get("/")
-                if response.status_code != 200 or response.content != b"are-workdir-v1":
-                    raise Rejected("workdir_unavailable", 503)
-        except httpx2.HTTPError:
-            raise Rejected("workdir_unavailable", 503) from None
+        """Проба повторяется: одно колебание канала не должно останавливать сессию."""
+        for attempt in range(PROBE_ATTEMPTS):
+            try:
+                with self.http() as client:
+                    response = client.get("/")
+                if response.status_code == 200 and response.content == b"are-workdir-v1":
+                    return
+                break
+            except httpx2.HTTPError:
+                if attempt < PROBE_ATTEMPTS - 1:
+                    time.sleep(0.5)
+        raise Rejected("workdir_unavailable", 503)
 
     def refresh(self):
         if self.socket:
@@ -150,12 +157,12 @@ class MountedWorkdir:
         if not refreshed or any(status != "OK" for status in refreshed.values()):
             raise RuntimeError("Workdir refresh failed")
 
-    def http(self):
+    def http(self, timeout=5):
         return httpx2.Client(
             base_url=self.endpoint,
             transport=httpx2.HTTPTransport(uds=str(self.socket)) if self.socket else None,
             headers=self.headers,
-            timeout=5,
+            timeout=timeout,
             follow_redirects=False,
             trust_env=False,
         )
@@ -173,7 +180,7 @@ class MountedWorkdir:
 
     def write(self, operation):
         try:
-            with self.http() as client:
+            with self.http(WRITE_TIMEOUT_S) as client:
                 result = client.put(
                     "/" + quote(operation.path),
                     content=operation.content.encode(operation.encoding),

@@ -1,0 +1,79 @@
+2026/12/03 23:04:44 NOTICE: /run/are-workdirs/712d7182bb064807bf04a7837617cf9a: Unmounted rclone mount
+B1.1: passed (ok)
+2026/12/03 23:05:06 NOTICE: /run/are-workdirs/93aa1a03b3cb42078ed882b25ceb3471: Unmounted rclone mount
+B1.2: passed (ok)
+2026/12/03 23:05:32 NOTICE: /run/are-workdirs/357b29acd9ae4db7bac9914d1faa20be: Unmounted rclone mount
+B1.3: passed (ok)
+2026/12/03 23:05:56 NOTICE: /run/are-workdirs/b1bb3da7173949008be9c90724d4a6df: Unmounted rclone mount
+B1.4: passed (ok)
+2026/12/03 23:06:24 NOTICE: /run/are-workdirs/26772be0873a49eda6071793b826455d: Unmounted rclone mount
+B2.1: passed (ok)
+2026/12/03 23:08:31 NOTICE: /run/are-workdirs/878fb8d4dedf4e7eb534660ed442afb8: Unmounted rclone mount
+B2.2: timeout (deadline_exceeded)
+2026/12/03 23:09:10 NOTICE: /run/are-workdirs/428fb27c7e654dc5b8640c2fd59f369d: Unmounted rclone mount
+B2.3: passed (ok)
+2026/12/03 23:09:37 NOTICE: /run/are-workdirs/9f351630c32241a997baae7df1005336: Unmounted rclone mount
+B2.4: passed (ok)
+2026/12/03 23:10:07 NOTICE: /run/are-workdirs/832cd39eb2744573bf2c647658b2abcb: Unmounted rclone mount
+B3.1: passed (ok)
+2026/12/03 23:10:38 NOTICE: /run/are-workdirs/81263a7660ac437d9f83cbb763da259f: Unmounted rclone mount
+B3.2: passed (ok)
+2026/12/03 23:11:09 NOTICE: /run/are-workdirs/8e01729216394c3f86188db914901c69: Unmounted rclone mount
+B3.3: transport (HTTP-запрос прерван)
+2026/12/03 23:11:34 NOTICE: /run/are-workdirs/085d64b81bb44c649f394d531b25e688: Unmounted rclone mount
+B3.4: passed (ok)
+2026/12/03 23:12:19 NOTICE: /run/are-workdirs/0f9ee81b01824134bbdb0a4440569165: Unmounted rclone mount
+B4.1: passed (ok)
+2026/12/03 23:13:10 NOTICE: /run/are-workdirs/9202033df22f4940b06b1c60a33874bd: Unmounted rclone mount
+B4.2: passed (ok)
+2026/12/03 23:14:32 NOTICE: /run/are-workdirs/fce76b0384244d6ba745b195588c2f25: Unmounted rclone mount
+B4.3: passed (ok)
+2026/12/03 23:14:54 NOTICE: /run/are-workdirs/16f468baf22845019e17afc94cc842c3: Unmounted rclone mount
+B4.4: passed (ok)
+2026/12/03 23:15:25 NOTICE: /run/are-workdirs/6207a3f02c1c4a189312cbe115cdc262: Unmounted rclone mount
+B5.1: passed (ok)
+2026/12/03 23:16:55 NOTICE: /run/are-workdirs/a9ad4d424a2f42128629b01096af5e24: Unmounted rclone mount
+B5.2: passed (ok)
+2026/12/03 23:17:20 NOTICE: /run/are-workdirs/78677274b2224d1c9fa14fa71df3c4a6: Unmounted rclone mount
+B5.3: passed (ok)
+2026/12/03 23:17:54 NOTICE: /run/are-workdirs/03a4e2baf1ba41649de5f4f307e2d6d2: Unmounted rclone mount
+B5.4: passed (ok)
+2026/12/03 23:18:53 NOTICE: /run/are-workdirs/bdfc2d19569d49b2a75efd045f696c75: Unmounted rclone mount
+B6.1: passed (ok)
+2026/12/03 23:20:05 NOTICE: /run/are-workdirs/7d4d1422be5642b2901bd49b9eac991a: Unmounted rclone mount
+B6.2: check_failed (parse_logs.py: файл отсутствует)
+2026/12/03 23:21:58 NOTICE: /run/are-workdirs/97d66944ff3a4d2b87470ac3c93d4a35: Unmounted rclone mount
+B6.3: passed (ok)
+2026/12/03 23:22:43 NOTICE: /run/are-workdirs/2a33350fd47247d89d11f39b423bf9d4: Unmounted rclone mount
+B6.4: passed (ok)
+2026/12/03 23:23:01 NOTICE: /run/are-workdirs/4247670af22d4e44b34ad1446f10e36a: Unmounted rclone mount
+B7.1: passed (ok)
+2026/12/03 23:23:26 NOTICE: /run/are-workdirs/e557566f83384702b8506376571f6a2d: Unmounted rclone mount
+B7.2: check_failed (answer.txt: текст не совпадает с эталоном)
+2026/12/03 23:24:20 NOTICE: /run/are-workdirs/52aa83ecf51c4167a51f06b67c3d3db2: Unmounted rclone mount
+B7.3: transport (sandbox_outcome_unknown)
+2026/12/03 23:24:44 NOTICE: /run/are-workdirs/240bcc3365e8477b9659c7ada9d3a4f4: Unmounted rclone mount
+B7.4: passed (ok)
+2026/12/03 23:25:53 NOTICE: /run/are-workdirs/935ceb5ce1274ac5839b1e14a9bffc40: Unmounted rclone mount
+B8.1: passed (ok)
+2026/12/03 23:27:20 NOTICE: /run/are-workdirs/d89106ea04f6414a80bc43edf1f86416: Unmounted rclone mount
+B8.2: passed (ok)
+2026/12/03 23:27:36 NOTICE: /run/are-workdirs/63b079cfb25745bdbc411cf83d3be283: Unmounted rclone mount
+B8.3: transport (sandbox_outcome_unknown)
+2026/12/03 23:28:09 NOTICE: /run/are-workdirs/5e591a074c914d7d883799d17675cd08: Unmounted rclone mount
+B8.4: passed (ok)
+2026/12/03 23:28:46 NOTICE: /run/are-workdirs/81a24d1faf5a44e5afbc2a377c292af1: Unmounted rclone mount
+B9.1: passed (ok)
+2026/12/03 23:29:26 NOTICE: /run/are-workdirs/9be947cbe37e4255896490d9945bbeb1: Unmounted rclone mount
+B9.2: passed (ok)
+2026/12/03 23:30:00 NOTICE: /run/are-workdirs/df42d0b8636340ad94daee9201b7fc65: Unmounted rclone mount
+B9.3: transport (sandbox_outcome_unknown)
+2026/12/03 23:31:21 NOTICE: /run/are-workdirs/7517445c89584b9e834f495e520aa751: Unmounted rclone mount
+C1: passed (ok)
+2026/12/03 23:31:46 NOTICE: /run/are-workdirs/8456b71ece014a18947fbfbe37d5a700: Unmounted rclone mount
+C2: passed (ok)
+2026/12/03 23:33:09 NOTICE: /run/are-workdirs/b163aae35c9344cab2847b384b97ad1f: Unmounted rclone mount
+C3: passed (ok)
+2026/12/03 23:33:53 NOTICE: /run/are-workdirs/0ad8e15bbfed4680b0e0d40ce8a26015: Unmounted rclone mount
+C4: check_failed (clean.json: элементы 0, 1; фактически [{"amount_cents": 1050, "line": 2, "name": "A"}, {"amount_cents": 200, "line": 4, "name": "C"}]; report.json: поля rejected_rows; фактически {"rejected_rows": [{"line": 3, "name": "B", "raw_amount": "1,2,3", "reason": "ambiguous amount: multiple decimal separators"}], "total_cents": 1250})
+Результаты в results/2026-12-04-control/native-deepseek/round-1.jsonl

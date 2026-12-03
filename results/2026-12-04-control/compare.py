@@ -154,6 +154,50 @@ def groups(tasks, series):
     return lines
 
 
+def rate(rows, prefix):
+    """Успехи и число попыток группы задач, например B2."""
+    group = [row for row in rows if row["task_id"].split(".")[0] == prefix]
+    return sum(row["pass"] for row in group), len(group)
+
+
+def composites(series):
+    """Составные задачи: наблюдение против произведения долей звеньев и причины отказов."""
+    lines = [
+        "| Пара | Задача | Доли успехов звеньев цепи | Произведение | Наблюдение | "
+        "Причины отказов |",
+        "|---|---|---|---:|---:|---|",
+    ]
+    numbers = {}
+    for name, label in PAIRS:
+        if name not in series:
+            continue
+        rows = series[name]["rows"]
+        numbers[name] = {}
+        for task, chain in DECOMPOSITION.items():
+            observed = [row for row in rows if row["task_id"] == task]
+            if not observed:
+                continue
+            links, expected = [], 100.0
+            for link in chain.split(" → "):
+                passed, total = rate(rows, "B" + link[1:])
+                expected *= passed / total
+                links.append(f"{link} {passed}/{total}")
+            done = sum(row["pass"] for row in observed)
+            reasons = Counter(row["reason"][:70] for row in observed if not row["pass"])
+            numbers[name][task] = {
+                "links": links,
+                "expected_pct": round(expected, 1),
+                "observed": f"{done}/{len(observed)}",
+                "reasons": dict(reasons),
+            }
+            why = "; ".join(f"{reason} ×{count}" for reason, count in reasons.most_common(2))
+            lines.append(
+                f"| {label} | {task} | {' → '.join(links)} | {expected:.0f}% | "
+                f"{done}/{len(observed)} | {why or '—'} |"
+            )
+    return numbers, lines
+
+
 def failures(series):
     """Причины отказов по парам: исход и первые слова причины."""
     lines = ["| Пара | Исход | Число попыток | Частые причины |", "|---|---|---:|---|"]
@@ -176,6 +220,7 @@ def main(root):
         raise SystemExit("Нет собранных серий: сначала summarize.py для каждой пары")
     tasks = next(iter(series.values()))["tasks"]
     numbers, table = overview(root, series)
+    basis, composite_table = composites(series)
     lines = [
         "# Матрица «БАФ × пара» на одном стенде",
         "",
@@ -187,6 +232,13 @@ def main(root):
         "## Группы задач",
         "",
         *groups(tasks, series),
+        "",
+        "## Составные задачи и звенья цепи",
+        "",
+        "Произведение — ожидаемая доля успехов, если звенья независимы. Причины отказов — "
+        "первые слова вердикта чекера или код исхода.",
+        "",
+        *composite_table,
         "",
         "## Все задачи",
         "",
@@ -202,6 +254,7 @@ def main(root):
         json.dumps(
             {
                 "pairs": numbers,
+                "composites": basis,
                 "tasks": {
                     task: {
                         name: cell(series[name]["by_task"][task])
