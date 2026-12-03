@@ -41,11 +41,10 @@ def usage(prefix, *names):
     result = {}
     if not names:
         return result
-    output = docker(
-        ["stats", "--no-stream", "--format", "{{.Name}}\t{{.MemUsage}}", *names], prefix
-    )
+    # Разделитель без пробелов: ssh передаёт аргументы удалённому shell одной строкой.
+    output = docker(["stats", "--no-stream", "--format", "{{.Name}}@{{.MemUsage}}", *names], prefix)
     for line in output.splitlines():
-        name, _, memory = line.partition("\t")
+        name, _, memory = line.partition("@")
         match = re.fullmatch(r"([\d.]+)([KMGT]?i?B)", memory.split(" / ")[0].strip())
         if match:
             result[name] = round(float(match[1]) * UNITS[match[2].lower()])
@@ -151,7 +150,11 @@ def main():
     parser.add_argument(
         "--namespace", default="agentruntimeenvironment", help="Имя Compose-проекта"
     )
-    parser.add_argument("--docker-cmd", default="", help="Префикс команды docker, например ssh")
+    parser.add_argument(
+        "--docker-cmd",
+        default="",
+        help="Префикс команды docker без пробелов в аргументах, например 'ssh -S сокет user@host'",
+    )
     parser.add_argument("--ssh", help="SSH-назначение сервера для удалённого монтирования")
     parser.add_argument("--ssh-control", help="Сокет открытого SSH-соединения")
     parser.add_argument("--repeat", type=int, default=30)

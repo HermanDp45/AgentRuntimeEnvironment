@@ -1,0 +1,47 @@
+{
+  "message": "Прочитай note.txt, покажи его содержимое командой `cat note.txt`, затем замени original на changed.",
+  "session_id": "dae3c537-d533-4d43-8811-cf47d1c1036e",
+  "run_id": "b80236ad-98c2-4399-85d2-247b7ede8a93",
+  "events": 58,
+  "result": {
+    "status": "ok",
+    "value": {
+      "message": "Готово.\n\n**Содержимое `note.txt` (вывод `cat note.txt`):**\n```\noriginal\n```\n\n**Что сделано:**\n1. Прочитал файл — содержимое `original`, SHA-256 `25718360…0cc96218`.\n2. Выполнил `cat note.txt` — вывод совпал, код возврата 0.\n3. Заменил `original` на `changed` — запись подтверждена, новый SHA-256 `7f8b1dfc…ba2a38f1`, размер 8 байт (включая перевод строки).",
+      "model_calls": 3,
+      "usage": [
+        {
+          "completion_tokens": 77,
+          "prompt_tokens": 942,
+          "total_tokens": 1019
+        },
+        {
+          "completion_tokens": 117,
+          "prompt_tokens": 1120,
+          "total_tokens": 1237
+        },
+        {
+          "completion_tokens": 137,
+          "prompt_tokens": 1301,
+          "total_tokens": 1438
+        }
+      ]
+    }
+  },
+  "decisions": [
+    {
+      "operation_id": "761649fd-85b1-4603-b640-807e5f3827e8",
+      "kind": "RunCommand",
+      "command": "cat note.txt"
+    },
+    {
+      "operation_id": "9053721b-c01e-44db-9635-5b07b05fe154",
+      "kind": "WriteFile",
+      "path": "note.txt",
+      "encoding": "utf-8",
+      "content": "changed\n",
+      "expected_sha256": "25718360e05d3c2d0963d1381e9dd4dae5fca789244ee4b9f861adcc0cc96218"
+    }
+  ],
+  "note_after": "changed\n",
+  "wall_s": 23.436
+}

@@ -80,6 +80,30 @@ def release(client, session):
     return api.post(client, "/v0/release", "release", session_id=session)
 
 
+@contextmanager
+def mounted(client, folder, ssh=None, ssh_control=None):
+    """Сессия с папкой клиента в /work (export + provision.mount, как в чате).
+
+    Отдаёт идентификатор сессии и время provision в мс. Операции сессии ограничены
+    контрактом, поэтому длинные ряды запускаются в отдельных сессиях.
+    """
+    session = uuid4()  # одно и то же UUID у экспорта папки и у сессии менеджера
+    with export(folder, session, ssh, ssh_control) as mount:
+        started = time.perf_counter()
+        provision(
+            client,
+            str(session),
+            "provision.mount",
+            port=mount["port"],
+            export_token=mount["export_token"],
+        )
+        provision_ms = (time.perf_counter() - started) * 1000
+        try:
+            yield str(session), provision_ms
+        finally:
+            release(client, str(session))
+
+
 def finished(client, operation):
     """Ожидает результат операции и возвращает (результат, время ожидания в мс)."""
     deadline = time.monotonic() + 130
@@ -164,13 +188,13 @@ def write(client, session, path, content, expected):
     return value, ms
 
 
-def retry(call, attempts=3):
-    """Транспортный сбой стенда повторяем; возвращаем значение и число повторов."""
+def retry(call, attempts=3, errors=("transport",)):
+    """Сбой стенда повторяем; возвращаем значение и число повторов."""
     for attempt in range(attempts):
         try:
             return call(), attempt
         except RuntimeError as error:
-            if "transport" not in str(error) or attempt == attempts - 1:
+            if not any(word in str(error) for word in errors) or attempt == attempts - 1:
                 raise
             time.sleep(2)
 
