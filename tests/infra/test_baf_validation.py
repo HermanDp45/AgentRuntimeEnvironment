@@ -31,4 +31,5 @@ def test_hidden_validation_requires_completed_tests(source, expected):
     files = {
         "slug.py": FileData(content=source, sha256=hashlib.sha256(source.encode()).hexdigest())
     }
-    assert validate_code(files, TASKS["B6.1"] / "hidden_tests.py") is expected
+    # Второй элемент — число ожиданий слота для скрытых тестов; вердикт остаётся первым.
+    assert validate_code(files, TASKS["B6.1"] / "hidden_tests.py")[0] is expected
