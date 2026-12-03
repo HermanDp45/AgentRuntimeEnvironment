@@ -62,6 +62,12 @@ def check(task, work):
                     text = text.strip()
                 if text != rule["text"]:
                     failures.append(f"{name}: текст не совпадает с эталоном")
+            elif "contains" in rule:
+                # Свободная формулировка: достаточно упоминуть заданные слова.
+                text = data.decode("utf-8")
+                absent = [word for word in rule["contains"] if word not in text]
+                if absent:
+                    failures.append(f"{name}: нет упоминаний {', '.join(absent)}")
         except (OSError, UnicodeError, ValueError, SyntaxError, yaml.YAMLError) as error:
             # Неверный YAML или JSON — отрицательный вердикт, а не сбой раннера.
             failures.append(f"{name}: не разобран ({type(error).__name__})")

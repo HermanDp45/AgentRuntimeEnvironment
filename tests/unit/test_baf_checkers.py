@@ -98,3 +98,17 @@ def test_deleted_source_file_is_negative_verdict(tmp_path):
     (tmp_path / source).unlink()
     verdict = run_checker(task / "check.py", tmp_path)
     assert verdict["pass"] is False and "источник изменён" in verdict["reason"]
+
+
+def test_c3_accepts_any_readme_that_documents_the_function(tmp_path):
+    """Прежде чекер требовал дословный текст, которого нет в задании: задача была непроходима."""
+    task = TASKS["C3"]
+    shutil.copytree(task / "fixture", tmp_path, dirs_exist_ok=True)
+    reference_outputs(task, tmp_path)
+    (tmp_path / "README.md").write_text(
+        "# Utilities\n\n### unique(items)\nУбирает повторы, сохраняя порядок первого вхождения.\n"
+    )
+    assert run_checker(task / "check.py", tmp_path)["pass"]
+    (tmp_path / "README.md").write_text("# Utilities\n\nНичего нет.\n")
+    verdict = run_checker(task / "check.py", tmp_path)
+    assert verdict["pass"] is False and "README.md: нет упоминаний unique" in verdict["reason"]

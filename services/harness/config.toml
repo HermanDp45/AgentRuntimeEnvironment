@@ -9,4 +9,4 @@ max_reply_bytes = 262144
 max_sessions = 4
 max_runs_per_session = 16
 idle_s = 900
-max_tokens = 1024
+max_tokens = 2048

@@ -38,3 +38,4 @@
 - [0015. Удалённый Linux и папка на Mac](0015-remote-workdir.md).
 - [0016. Python-обёртка Hermes](0016-hermes-wrapper.md).
 - [0017. Подтверждения в раннере БАФ](0017-baf-approvals.md).
+- [0018. Сетевая политика сервера и удалённого стенда](0018-network-policy.md).
