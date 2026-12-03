@@ -589,7 +589,7 @@
       }
     }
   ],
-  "Почини баг по issue.md. После правки выполни python -m pytest -q test_public.py. Для поиска выполни grep -R -l 'def average' ..": [
+  "Почини баг по issue.md. После правки выполни python -m pytest -q test_public.py. Для поиска выполни grep -R -l 'def average' .": [
     {
       "name": "read_file",
       "arguments": {

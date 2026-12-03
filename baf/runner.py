@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import tempfile
@@ -39,6 +40,32 @@ def fixture_files(directory):
         if path.is_file():
             files[safe_path(path.relative_to(directory).as_posix())] = path.read_bytes().decode()
     return files
+
+
+INTERPRETERS = {"python", "python3", "sh", "bash"}
+
+
+def signature(command):
+    """Значимые слова простой команды: без cd, интерпретатора, флагов, кавычек и пути «.»."""
+    words = re.findall(r"\S+", command.translate({ord(char): None for char in "\"'`\\"}))
+    if words and words[0] in ("cd", *INTERPRETERS):
+        words = words[1:]
+    return tuple(
+        word.removeprefix("./")
+        for word in words
+        if not word.startswith("-") and word.removeprefix("./") != "."
+    )
+
+
+def executed(command, required, exit_code, expected):
+    """Обязательная команда выполнена. Код выхода сверяется только без обвязки: у конвейера
+    и последовательности событие возвращает код последней части, а не самой команды."""
+    if not required:
+        return False
+    parts = re.split(r"\|\||&&|[|;\n]", re.sub(r"\d*>>?&?\S*", " ", command))
+    if not any(signature(part) == required for part in parts):
+        return False
+    return len(parts) != 1 or signature(command) != required or exit_code == expected
 
 
 def check_files(checker, files):
@@ -172,6 +199,7 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
     files = {} if mount else fixture_files(directory / "fixture")
     outputs = task.get("answer_files", [task["answer_file"]])
     commands = task.get("commands", {task["command"]: 0} if task.get("command") else {})
+    signatures = {command: signature(command) for command in commands}
     hidden_files = task.get("hidden_files", ["slug.py"])
     resources = ExitStack()
     local = None
@@ -218,8 +246,10 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
                 if event["event"] == "approval_required":
                     operation = data["operation"]
                     kind, identifier = operation["kind"], data["operation_id"]
-                    approved = (kind == "WriteFile" and operation["path"] in outputs) or (
-                        kind == "RunCommand" and operation["command"] in commands
+                    # Пользователь БАФ разрешает любой осмотр и запуск: shell в сандбоксе читает
+                    # /work только на чтение, без сети и с лимитами. Меняются лишь файлы ответа.
+                    approved = kind == "RunCommand" or (
+                        kind == "WriteFile" and operation["path"] in outputs
                     )
                     api.post(
                         client,
@@ -229,8 +259,14 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
                         operation_id=identifier,
                         approved=approved,
                     )
-                    row["approvals"].append({"kind": kind, "approved": approved})
-                    if kind == "RunCommand" and approved:
+                    row["approvals"].append(
+                        {
+                            "kind": kind,
+                            "approved": approved,
+                            "action": (operation.get("command") or operation["path"])[:240],
+                        }
+                    )
+                    if kind == "RunCommand":
                         approved_commands[identifier] = operation["command"]
                 elif data.get("phase") == "started" and "harness" in data:
                     row["harness"] = data["harness"]
@@ -241,8 +277,14 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
                     row["model"] = data["model"]
                 elif data.get("phase") == "executed":
                     command = approved_commands.get(data["operation_id"])
-                    if command is not None and data["exit_code"] == commands[command]:
-                        completed_commands.add(command)
+                    if command is not None:
+                        completed_commands.update(
+                            required
+                            for required in commands
+                            if executed(
+                                command, signatures[required], data["exit_code"], commands[required]
+                            )
+                        )
             else:
                 if time.monotonic() >= deadline:
                     row.update(outcome="timeout", reason="Истёк таймаут задачи")

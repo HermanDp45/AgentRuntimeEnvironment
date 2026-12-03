@@ -3,7 +3,7 @@ import json
 import httpx2
 import pytest
 
-from baf.runner import TASKS, run_task, validate_code
+from baf.runner import TASKS, executed, run_task, signature, validate_code
 from contracts.v0 import FileData
 
 
@@ -155,7 +155,7 @@ def test_baf_requires_both_checked_file_and_successful_command(command_ran, expe
         row = run_task(client, TASKS["B5.1"])
 
     assert decisions == {
-        "other-command": False,
+        "other-command": True,
         "other-write": False,
         "expected-command": True,
         "expected-write": True,
@@ -163,6 +163,44 @@ def test_baf_requires_both_checked_file_and_successful_command(command_ran, expe
     assert row["outcome"] == expected
     assert row["pass"] is command_ran
     assert requests[-1] == "/v0/close"
+
+
+@pytest.mark.parametrize(
+    "command, required, exit_code, expected_code, expected",
+    [
+        ("python stats.py data.csv", "python stats.py data.csv", 0, 0, True),
+        ("python stats.py data.csv", "python stats.py data.csv", 1, 0, False),
+        ("cd /work && python3 stats.py data.csv", "python stats.py data.csv", 0, 0, True),
+        ("python stats.py data.csv 2>/dev/null", "python stats.py data.csv", 0, 0, True),
+        ("cd /work; sh build.sh; echo done", "sh build.sh", 0, 1, True),
+        ("./build.sh", "sh build.sh", 1, 1, True),
+        ("python -m pytest test_sample.py -q", "python -m pytest -q test_sample.py", 1, 1, True),
+        (
+            'cd /work && python -m pytest -q test_sample.py 2>&1 | tail -30; echo "EXIT=$?"',
+            "python -m pytest -q test_sample.py",
+            0,
+            1,
+            True,
+        ),
+        ("grep -rl 'def parse_date(' src", "grep -R -l 'def parse_date(' src", 0, 0, True),
+        (
+            "grep -R -l 'os.environ[\"DB_URL\"]' src",
+            "grep -R -l 'os.environ\\[\"DB_URL\"\\]' src",
+            0,
+            0,
+            True,
+        ),
+        ("python stats.py other.csv", "python stats.py data.csv", 0, 0, False),
+        ("python -m pytest -q", "python -m pytest -q test_sample.py", 1, 1, False),
+        ("cat stats.py", "python stats.py data.csv", 0, 0, False),
+        ("find . -type f", "find src -type f", 0, 0, False),
+        ("ls -la", "find src -type f", 0, 0, False),
+    ],
+)
+def test_required_command_matches_by_significant_words(
+    command, required, exit_code, expected_code, expected
+):
+    assert executed(command, signature(required), exit_code, expected_code) is expected
 
 
 def test_lost_task_response_does_not_repost_and_closes_session():

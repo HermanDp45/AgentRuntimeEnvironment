@@ -3,7 +3,7 @@ baf: C1
 level: composite
 messages:
 - Почини баг по issue.md. После правки выполни python -m pytest -q test_public.py.
-  Для поиска выполни grep -R -l 'def average' ..
+  Для поиска выполни grep -R -l 'def average' .
 answer_file: calc.py
 answer_files:
 - calc.py
