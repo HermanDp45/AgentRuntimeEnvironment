@@ -114,18 +114,28 @@ def test_c3_accepts_any_readme_that_documents_the_function(tmp_path):
     assert verdict["pass"] is False and "README.md: нет упоминаний unique" in verdict["reason"]
 
 
-def test_role_answer_is_compared_as_a_set_of_lines(tmp_path):
-    """Б7.2: каталожная проверка — множество ролей; прежде порядок строк решал исход."""
-    task = TASKS["B7.2"]
+@pytest.mark.parametrize(
+    "identifier, name, first",
+    [
+        ("B7.2", "answer.txt", ["editor", "reader"]),
+        ("B5.2", "failed.txt", ["test_02", "test_07", "test_19"]),
+        ("B2.2", "answer.txt", ["src/m000.py", "src/m017.py"]),
+    ],
+)
+def test_catalog_set_checks_compare_lines_as_a_set(tmp_path, identifier, name, first):
+    """Каталог обещает «множество совпадает»: порядок строк не должен решать исход."""
+    task = TASKS[identifier]
     shutil.copytree(task / "fixture", tmp_path, dirs_exist_ok=True)
-    for answer, expected in (
-        ("editor\nreader\n", True),
-        ("reader\neditor\n", True),
-        ("reader\nblocked\n", False),
-        ("editor\neditor\nreader\n", False),
+    expected = json.loads((task / "expected.json").read_text())["outputs"][name]["lines"]
+    for answer, verdict in (
+        ("\n".join(expected) + "\n", True),
+        ("\n".join(reversed(expected)) + "\n", True),
+        ("\n".join(expected[:-1]) + "\n", False),
+        ("\n".join([*expected, expected[0]]) + "\n", False),
     ):
-        (tmp_path / "answer.txt").write_text(answer)
-        assert run_checker(task / "check.py", tmp_path)["pass"] is expected, answer
+        (tmp_path / name).write_text(answer)
+        assert run_checker(task / "check.py", tmp_path)["pass"] is verdict, (identifier, answer)
+    assert expected[: len(first)] == first
 
 
 def test_c4_task_names_the_output_schemas():
@@ -134,3 +144,10 @@ def test_c4_task_names_the_output_schemas():
     message = "\n".join(spec["messages"])
     assert "JSON-массив без обёртки" in message and '"name": имя, "amount_cents"' in message
     assert "rejected_rows" in message
+
+
+def test_c3_task_names_the_test_requirement():
+    """C3: скрытая проверка требует, чтобы тест агента отвергал сломанную утилиту."""
+    spec = yaml.safe_load((TASKS["C3"] / "task.yaml").read_text())
+    message = "\n".join(spec["messages"])
+    assert "Тест должен проверять список с повторами" in message

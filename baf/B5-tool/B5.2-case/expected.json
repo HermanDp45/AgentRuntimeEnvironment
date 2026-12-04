@@ -1,8 +1,11 @@
 {
   "outputs": {
     "failed.txt": {
-      "text": "test_02\ntest_07\ntest_19",
-      "strip": true
+      "lines": [
+        "test_02",
+        "test_07",
+        "test_19"
+      ]
     }
   }
 }

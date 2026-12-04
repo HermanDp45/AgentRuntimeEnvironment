@@ -133,7 +133,9 @@ def provision_hidden(sandbox, session, files):
 
 
 def validate_code(files, tests):
-    """Скрытые тесты исполняются через существующий протокол изолированного менеджера."""
+    """Скрытые тесты исполняются через существующий протокол изолированного менеджера.
+
+    Возвращает пояснение отказа (None, если тесты прошли) и число ожиданий слота."""
     session = str(uuid4())
     report = f"report-{uuid4().hex}.xml"
     test_source = tests.read_text()
@@ -181,31 +183,41 @@ def validate_code(files, tests):
                 if state["state"] == "finished":
                     return judge(sandbox, session, report, state["result"], expected), waits
                 time.sleep(0.05)
-            return False, waits
+            return "отчёт pytest не получен за 10 с", waits
         finally:
             api.post(sandbox, "/v0/release", "release", session_id=session)
 
 
 def judge(sandbox, session, report, result, expected):
-    """Отчёт pytest должен содержать ровно скрытые проверки, все успешные."""
-    if result["status"] != "ok":
-        return False
+    """Отчёт pytest должен содержать ровно скрытые проверки, все успешные.
+
+    Возвращает None или причину отказа; упавшие проверки названы по именам.
+    Отчёт читается и при ненулевом коде pytest: иначе причина осталась бы безымянной."""
     collected = api.post(sandbox, "/v0/collect", "collect", session_id=session)
     evidence = Collection.model_validate(collected).files.get(report)
-    if evidence is None:
-        return False
     try:
-        root = ElementTree.fromstring(evidence.content)
+        root = ElementTree.fromstring(evidence.content) if evidence else None
     except ElementTree.ParseError:
-        return False
-    cases = root.findall(".//testcase")
-    # exit(0) при импорте не означает, что pytest выполнил проверки.
-    return (
-        len(cases) == len(expected)
-        and {case.get("name") for case in cases} == expected
-        and all(case.get("classname") == "test_hidden" for case in cases)
-        and all(case.find(tag) is None for case in cases for tag in ("failure", "error", "skipped"))
+        root = None
+    cases = [] if root is None else root.findall(".//testcase")
+    failed = sorted(
+        case.get("name", "")
+        for case in cases
+        if any(case.find(tag) is not None for tag in ("failure", "error", "skipped"))
     )
+    if failed:
+        return "упали " + ", ".join(failed)
+    if result["status"] != "ok":
+        code = (result.get("error") or {}).get("code") or result["status"]
+        return f"pytest: {code}"
+    if root is None:
+        return "отчёт pytest не получен"
+    # exit(0) при импорте не означает, что pytest выполнил проверки.
+    if len(cases) != len(expected) or {case.get("name") for case in cases} != expected:
+        return f"в отчёте {len(cases)} проверок из {len(expected)}"
+    if any(case.get("classname") != "test_hidden" for case in cases):
+        return "в отчёте чужие проверки"
+    return None
 
 
 def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None, model=None):
@@ -324,14 +336,14 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
                         for name in hidden_files
                     }
             if row["pass"] and (directory / "hidden_tests.py").exists():
-                passed, waits = validate_code(
+                detail, waits = validate_code(
                     {name: result_files[name] for name in hidden_files},
                     directory / "hidden_tests.py",
                 )
                 if waits:
                     row["hidden_waits"] = waits
-                if not passed:
-                    row.update({"pass": False, "reason": "Скрытые тесты не прошли"})
+                if detail:
+                    row.update({"pass": False, "reason": f"Скрытые тесты не прошли: {detail}"})
             if row["pass"] and completed_commands != set(commands):
                 row.update(
                     {"pass": False, "reason": "Не выполнены команды с ожидаемыми кодами выхода"}

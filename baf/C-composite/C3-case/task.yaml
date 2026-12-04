@@ -3,7 +3,8 @@ baf: C3
 level: composite
 messages:
 - Добавь unique.py с unique(items), сохраняющей первый порядок элементов; test_unique.py
-  с тестом и README.md с описанием. После правки выполни python -m pytest -q test_unique.py.
+  с тестом и README.md с описанием. Тест должен проверять список с повторами. После правки
+  выполни python -m pytest -q test_unique.py.
 answer_file: unique.py
 answer_files:
 - unique.py

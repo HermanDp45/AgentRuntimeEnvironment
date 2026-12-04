@@ -8,9 +8,56 @@
 original на changed.» В папке один файл `note.txt` со строкой `original`. Оба подтверждения
 выданы скриптом с паузой 1 с.
 
+## Диаграмма
+
+Путь запроса по участникам. Чтение и команда идут в контейнер и дальше — в папку на Mac;
+запись в контейнер не заходит: менеджер публикует файл в экспорт клиента и сверяет SHA-256.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Mac as Mac: Qt-клиент и экспорт папки
+    participant G as Gateway
+    participant H as Харнес
+    participant P as LLM-прокси
+    participant L as API модели
+    participant M as Менеджер сандбоксов
+    participant D as Контейнер сессии, /work ro
+    Mac->>G: session.create: порт WebDAV, export_token
+    G->>H: сессия
+    H->>M: provision.mount
+    M->>Mac: rclone FUSE по обратному SSH-каналу
+    Mac->>G: задача: сообщение, run_id; SSE
+    G->>H: запуск
+    H->>P: запрос №1
+    P->>L: chat.completions с инструментами
+    L-->>H: tool_call ReadFile
+    H->>M: exec ReadFile
+    M->>D: чтение /work/note.txt
+    D->>Mac: файл и SHA-256 через FUSE и канал
+    M-->>H: ok
+    H-->>Mac: approval_required: RunCommand cat note.txt
+    Mac->>G: approval: разрешить
+    H->>M: exec RunCommand
+    M->>D: cat /work/note.txt
+    M-->>H: stdout original, код 0
+    H->>P: запрос №2
+    L-->>H: tool_call WriteFile
+    H->>M: exec ReadFile для diff
+    M-->>H: текущий текст и SHA-256
+    H-->>Mac: approval_required: diff -original / +changed
+    Mac->>G: approval: разрешить
+    H->>M: exec WriteFile с ожидаемым SHA
+    M->>Mac: PUT в экспорт, проверка SHA до и после записи
+    M-->>H: ok, новый SHA-256
+    H->>P: запрос №3
+    L-->>H: текст ответа
+    H-->>Mac: message, run.result: ok
+```
+
 ## Хронология
 
-Время — от отправки сообщения до получения события клиентом.
+Время — от отправки сообщения до получения события клиентом. Шаги диаграммы — в том же порядке.
 
 | Время | Кто → кто | Событие |
 |---|---:|---|

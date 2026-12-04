@@ -8,9 +8,13 @@ from baf.runner import TASKS, executed, run_task, signature, validate_code
 from contracts.v0 import FileData
 
 
-def hidden_sandbox(monkeypatch, on_provision):
+def hidden_sandbox(monkeypatch, on_provision, junit=None):
     """Менеджер сандбоксов, который отвечает на запросы скрытой проверки."""
     state = {}
+    junit = junit or (
+        '<testsuites><testsuite><testcase name="test_slug" classname="test_hidden"/>'
+        "</testsuite></testsuites>"
+    )
 
     def handle(request):
         path = request.url.path
@@ -20,10 +24,6 @@ def hidden_sandbox(monkeypatch, on_provision):
             state["report"] = json.loads(request.content)["operation"]["command"].split("=")[-1]
             return httpx2.Response(202, json={"state": "running"})
         if path == "/v0/collect":
-            junit = (
-                '<testsuites><testsuite><testcase name="test_slug" classname="test_hidden"/>'
-                "</testsuite></testsuites>"
-            )
             return httpx2.Response(
                 200,
                 json={
@@ -59,8 +59,29 @@ def test_hidden_validation_waits_for_a_free_session_slot(monkeypatch, tmp_path):
     tests.write_text("def test_slug():\n    assert True\n")
     code = {"slug.py": FileData(content="def slugify(text): ...\n", sha256="b" * 64)}
 
-    assert validate_code(code, tests) == (True, 2)
+    assert validate_code(code, tests) == (None, 2)
     assert len(attempts) == 3 and len(set(attempts)) == 1
+
+
+def test_hidden_validation_names_the_failed_check(monkeypatch, tmp_path):
+    """Отказ скрытых проверок объясним: в причине — какие именно проверки упали."""
+    hidden_sandbox(
+        monkeypatch,
+        lambda body, state: httpx2.Response(200, json={}),
+        junit=(
+            "<testsuites><testsuite>"
+            '<testcase name="test_order" classname="test_hidden"/>'
+            '<testcase name="test_rejects_broken" classname="test_hidden">'
+            "<failure>assert 0 == 1</failure></testcase>"
+            "</testsuite></testsuites>"
+        ),
+    )
+    tests = tmp_path / "hidden_tests.py"
+    tests.write_text("def test_order(): ...\n\n\ndef test_rejects_broken(): ...\n")
+
+    detail, _ = validate_code({"unique.py": FileData(content="x\n", sha256="b" * 64)}, tests)
+
+    assert detail == "упали test_rejects_broken"
 
 
 def test_hidden_validation_gives_up_when_no_slot_is_freed(monkeypatch, tmp_path):
@@ -251,6 +272,39 @@ def test_hidden_validation_transport_failure_cannot_pass(monkeypatch):
         row = run_task(client, TASKS["B6.1"])
     assert row["outcome"] == "transport"
     assert row["pass"] is False
+
+
+def test_failed_hidden_check_reaches_the_row_reason(monkeypatch):
+    """Причина отказа из скрытых проверок попадает в строку результата без изменения вердикта."""
+
+    def handle(request):
+        if request.url.path.endswith("/events"):
+            return httpx2.Response(
+                200, text='data: {"type":"run.result","result":{"status":"ok"}}\n\n'
+            )
+        if request.url.path.endswith("/files"):
+            return httpx2.Response(
+                200,
+                json={
+                    "version": "0",
+                    "type": "collection",
+                    "session_id": request.url.path.split("/")[3],
+                    "files": {
+                        "slug.py": {
+                            "content": "def slugify(text): return text\n",
+                            "sha256": "a" * 64,
+                        }
+                    },
+                },
+            )
+        return acknowledged(request)
+
+    monkeypatch.setattr("baf.runner.validate_code", lambda files, tests: ("упали test_slug", 0))
+    with httpx2.Client(base_url="http://test", transport=httpx2.MockTransport(handle)) as client:
+        row = run_task(client, TASKS["B6.1"])
+    assert row["outcome"] == "check_failed"
+    assert row["pass"] is False
+    assert row["reason"] == "Скрытые тесты не прошли: упали test_slug"
 
 
 @pytest.mark.parametrize(
