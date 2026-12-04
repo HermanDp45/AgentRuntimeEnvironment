@@ -1,0 +1,79 @@
+2026/12/04 03:35:27 NOTICE: /run/are-workdirs/64e46e0bce2346d3a044720c509443b7: Unmounted rclone mount
+B1.1: passed (ok)
+2026/12/04 03:36:30 NOTICE: /run/are-workdirs/91fc748df17143fea8af9b7a34900089: Unmounted rclone mount
+B1.2: passed (ok)
+2026/12/04 03:37:27 NOTICE: /run/are-workdirs/e9b776c1cbc04ec2a7098015b94bf70b: Unmounted rclone mount
+B1.3: passed (ok)
+2026/12/04 03:38:20 NOTICE: /run/are-workdirs/41eea9f5caa94b9d8ae610b43b5d502b: Unmounted rclone mount
+B1.4: passed (ok)
+2026/12/04 03:39:12 NOTICE: /run/are-workdirs/3bee0c730f6f4767bcf8bf1328748b1a: Unmounted rclone mount
+B2.1: passed (ok)
+2026/12/04 03:41:36 NOTICE: /run/are-workdirs/e7dd1f61c33245f68738c9904ecdf7e2: Unmounted rclone mount
+B2.2: timeout (deadline_exceeded)
+2026/12/04 03:43:01 NOTICE: /run/are-workdirs/0aaae034d171462da7ef6f18d0b46675: Unmounted rclone mount
+B2.3: passed (ok)
+2026/12/04 03:44:34 NOTICE: /run/are-workdirs/3890c506e39f4377860d3f8a1e10a038: Unmounted rclone mount
+B2.4: passed (ok)
+2026/12/04 03:45:51 NOTICE: /run/are-workdirs/00573859bd374a0b91be4e1bbb74ad7b: Unmounted rclone mount
+B3.1: passed (ok)
+2026/12/04 03:47:21 NOTICE: /run/are-workdirs/6d0439f4aea44bfcba1938068a2eedd4: Unmounted rclone mount
+B3.2: passed (ok)
+2026/12/04 03:51:24 NOTICE: /run/are-workdirs/7a8cd4ef364749faa6c05709cfd1c589: Unmounted rclone mount
+B3.3: timeout (Истёк таймаут задачи)
+2026/12/04 03:53:00 NOTICE: /run/are-workdirs/577169003f1f4f818ee454ccdd976d00: Unmounted rclone mount
+B3.4: passed (ok)
+2026/12/04 03:54:34 NOTICE: /run/are-workdirs/7866e2de88c24552bbd4988691158bd1: Unmounted rclone mount
+B4.1: passed (ok)
+2026/12/04 03:56:32 NOTICE: /run/are-workdirs/02608ce6389d4d78bd40effdd0d646ae: Unmounted rclone mount
+B4.2: passed (ok)
+2026/12/04 03:58:53 NOTICE: /run/are-workdirs/57b3755161e846679994de670c97aab3: Unmounted rclone mount
+B4.3: timeout (deadline_exceeded)
+2026/12/04 04:00:08 NOTICE: /run/are-workdirs/2b88d516d7a04a68b717777872b66e45: Unmounted rclone mount
+B4.4: passed (ok)
+2026/12/04 04:01:38 NOTICE: /run/are-workdirs/70592aba481349a38067077f3dd70fe1: Unmounted rclone mount
+B5.1: passed (ok)
+2026/12/04 04:03:18 NOTICE: /run/are-workdirs/6affc22be6054b0186312844c1a3236f: Unmounted rclone mount
+B5.2: passed (ok)
+2026/12/04 04:05:08 NOTICE: /run/are-workdirs/5f188e0133da44439985a214692a9553: Unmounted rclone mount
+B5.3: check_failed (Не выполнены команды с ожидаемыми кодами выхода)
+2026/12/04 04:06:13 NOTICE: /run/are-workdirs/652d496dfe5641b1b0b11428422d27cc: Unmounted rclone mount
+B5.4: passed (ok)
+2026/12/04 04:07:29 NOTICE: /run/are-workdirs/7135ed024a2844388267b7136fb16b9a: Unmounted rclone mount
+B6.1: timeout (deadline_exceeded)
+2026/12/04 04:08:57 NOTICE: /run/are-workdirs/e22e73cd3b96430fb074f2bb3cf3d181: Unmounted rclone mount
+B6.2: timeout (deadline_exceeded)
+2026/12/04 04:10:36 NOTICE: /run/are-workdirs/d8cfadbe3f3c459f9cf5d25186a5c005: Unmounted rclone mount
+B6.3: timeout (deadline_exceeded)
+2026/12/04 04:12:49 NOTICE: /run/are-workdirs/214afe08b8a54af39b93577a0c7e6784: Unmounted rclone mount
+B6.4: passed (ok)
+2026/12/04 04:13:50 NOTICE: /run/are-workdirs/b085ace3bf474a0daa3e394d6f5d2fb4: Unmounted rclone mount
+B7.1: passed (ok)
+2026/12/04 04:15:23 NOTICE: /run/are-workdirs/c668fa6069ba40a0ad3b0634a59af607: Unmounted rclone mount
+B7.2: passed (ok)
+2026/12/04 04:17:05 NOTICE: /run/are-workdirs/4803e32b1d474a4fb13fad01976a8bb4: Unmounted rclone mount
+B7.3: passed (ok)
+2026/12/04 04:18:19 NOTICE: /run/are-workdirs/114e072d64044aa0978577534b5dfad1: Unmounted rclone mount
+B7.4: passed (ok)
+2026/12/04 04:21:13 NOTICE: /run/are-workdirs/4907f944fe2e45a3a367ff525327a13e: Unmounted rclone mount
+B8.1: passed (ok)
+2026/12/04 04:22:30 NOTICE: /run/are-workdirs/aace298eae1c4e37be6b5f197ca16bcd: Unmounted rclone mount
+B8.2: model (invalid_model_reply)
+2026/12/04 04:24:14 NOTICE: /run/are-workdirs/8091cf576f7e4fa8b47a6015b1cd541f: Unmounted rclone mount
+B8.3: passed (ok)
+2026/12/04 04:25:25 NOTICE: /run/are-workdirs/2f7d5eaf8db54914a720d905068ccfbb: Unmounted rclone mount
+B8.4: passed (ok)
+2026/12/04 04:27:40 NOTICE: /run/are-workdirs/85dae0222f3741f2bf319d416a69d580: Unmounted rclone mount
+B9.1: passed (ok)
+2026/12/04 04:28:56 NOTICE: /run/are-workdirs/07d13829427a438cb41902fbb9fdcf4c: Unmounted rclone mount
+B9.2: timeout (deadline_exceeded)
+2026/12/04 04:30:11 NOTICE: /run/are-workdirs/b26bf658ea0446468f6d66918a7b9842: Unmounted rclone mount
+B9.3: timeout (deadline_exceeded)
+2026/12/04 04:32:55 NOTICE: /run/are-workdirs/b047028cb1174a7fbd5df3187c35a464: Unmounted rclone mount
+C1: passed (ok)
+2026/12/04 04:34:19 NOTICE: /run/are-workdirs/8b4bc3ebc39b475d8021e78221bc0498: Unmounted rclone mount
+C2: passed (ok)
+2026/12/04 04:35:56 NOTICE: /run/are-workdirs/ed3382267ef74a2299a6801700e7a28f: Unmounted rclone mount
+C3: timeout (deadline_exceeded)
+2026/12/04 04:37:05 NOTICE: /run/are-workdirs/5635a8438f3c4409ab3a9379993a0f12: Unmounted rclone mount
+C4: timeout (deadline_exceeded)
+Результаты в results/2026-12-04-control/native-qwen27b/round-1.jsonl

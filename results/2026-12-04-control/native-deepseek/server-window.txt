@@ -1,0 +1,12 @@
+{"project": "are-final-native", "note": "Окно серии: 04:54–05:23 МСК; счётчики gateway и менеджера за это время"}
+--- gateway counters ---
+    343 "POST /v0/approvals HTTP/1.1" 200
+    118 "POST /v0/tasks HTTP/1.1" 202
+    118 "POST /v0/sessions HTTP/1.1" 200
+    118 "POST /v0/close HTTP/1.1" 200
+    118 "GET /v0/runs/{id} HTTP/1.1" 200
+--- manager 409 ---
+12
+--- containers ---
+session containers: 1
+workdir entries: 2

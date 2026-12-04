@@ -1,0 +1,12 @@
+{"project": "are-final-native", "since": "2026-12-04T02:34:22Z", "until": "2026-12-04T03:37:06Z"}
+--- gateway counters ---
+    168 "POST /v0/approvals HTTP/1.1" 200
+    118 "POST /v0/close HTTP/1.1" 200
+    117 "POST /v0/tasks HTTP/1.1" 202
+    117 "POST /v0/sessions HTTP/1.1" 200
+    117 "GET /v0/runs/{id} HTTP/1.1" 200
+--- manager 409 ---
+3
+--- containers ---
+session containers: 0
+workdir entries: 0

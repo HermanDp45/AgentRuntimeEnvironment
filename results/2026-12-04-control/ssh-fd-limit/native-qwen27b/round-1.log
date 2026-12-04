@@ -1,0 +1,146 @@
+2026/12/04 03:28:14 NOTICE: /run/are-workdirs/3cf6ddb8e1624669b8d422619daedc5c: Unmounted rclone mount
+B1.1: passed (ok)
+B1.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/19ff445e97e44a7cab7e1c183d3c972d.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B1.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/51a335dc7af34107997cb074288a7b39.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B1.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/ed88ac530451454aa96f0d69e8ef59a0.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B2.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/7b4e9a81c5454324a3dba04a94338f4e.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B2.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/659c5b561ace452db17a4c1fe04bec3d.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B2.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/da7f290c3f5546d6b65fa103454cefc3.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B2.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/1e9e4eb3385e4a32bd687f5106197b29.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B3.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/e4da9adbde734a0b8488a74a638ae6e9.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B3.2: runner_error (Некорректный ответ API или чекера)
+B3.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/b459c237a9f745618ffd913a24e41441.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B3.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/fef71a17d25644e387dd283d10aca264.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B4.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/3f4444ea8ace4ee295ea59efce2b5f1a.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B4.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/276e92beaa1848b4a09cad18f9758425.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B4.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/440f7a4d01c84614bcd586cbb29f9eb6.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B4.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/9f54fcb109744d3591bde144d76111eb.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B5.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/b8b2e7daab2a4b5696721636b9b5cb43.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B5.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/fb86e3c7d043419eb04b33e1686826c2.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B5.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/ce8a1fc23f274f54a9db64ec447a75b6.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B5.4: runner_error (Некорректный ответ API или чекера)
+B6.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/2538832c76e84f08b0851d713e93345d.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B6.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/60df8d9dcb1a4ca89ae73dd0fd715e44.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B6.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/2f2b01cc2a774c0b9532460f0a6acfed.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B6.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/cbd6f49d8413455aa38d0b80d9b4b4ad.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B7.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/2fbfb8dea80242cabe71efe7bca3a3ce.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B7.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/4b4310d633b04a36aa153ee73cde098b.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B7.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/0911429cb7f84b06896b075e868e6000.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B7.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/3955011666f341f5b2299c0068be7fd7.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B8.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/c1e70325fd624587a9469141861664ab.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B8.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/7fd94c42bda9496b90d3d8fb869d4486.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B8.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/53ae9261828941258350c8e9a43f3fec.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B8.4: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/427176b525314a85973ba719c9823ea2.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B9.1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/e0a9c8b02c444b939608f88bee16fb72.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B9.2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/f6d1748513c843789473c2bcb88aa117.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+B9.3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/210e3d9bbd28480c8c8313d2585e05e4.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+C1: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/c07f114c239f4ef983f9a96500a87c62.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+C2: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/62969911e48949fd9b9576bdba859440.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+C3: runner_error (Некорректный ответ API или чекера)
+mux_client_forward: forwarding request failed: remote port forwarding failed for listen path /run/are-workdirs/a1e62dc4414249f0a4500337c873efd1.sock
+muxclient: master forward request failed
+root@server: Permission denied (publickey,password).
+C4: runner_error (Некорректный ответ API или чекера)
+Результаты в results/2026-12-04-control/native-qwen27b/round-1.jsonl

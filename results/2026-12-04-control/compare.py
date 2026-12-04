@@ -154,7 +154,7 @@ def groups(tasks, series):
     ]
     names = ("Б1", "Б2", "Б3", "Б4", "Б5", "Б6", "Б7", "Б8", "Б9", "С1", "С2", "С3", "С4")
     for group in names:
-        prefix = "B" + group[1:] if group[0] == "Б" else group
+        prefix = {"Б": "B", "С": "C"}[group[0]] + group[1:]
         wanted = [task for task in tasks if task.split(".")[0] == prefix]
         cells = [
             cell([row for task in wanted for row in series[name]["by_task"].get(task, [])])
@@ -169,6 +169,7 @@ def groups(tasks, series):
 OUTCOME = {
     "check_failed": "чекер",
     "timeout": "таймаут",
+    "model": "ответ модели",
     "transport": "транспорт",
     "http_error": "HTTP",
     "runner_error": "раннер",
@@ -232,18 +233,24 @@ def composites(series):
                 before += [link] if breaks else []
             done = sum(row["pass"] for row in observed)
             reasons = Counter(row["reason"][:70] for row in observed if not row["pass"])
-            # Свойство базиса: отказ составной задачи считается объяснённым, если в этой же
-            # серии звено падало по чекеру. Обрыв до чекера способностью пары не объясняется.
+            # Свойство базиса. Задача, оборванная до чекера (таймаут, транспорт, ответ
+            # модели), говорит о среде или задержке, а не о способности; отказ по чекеру
+            # объясним звеном, если в этой же серии звено падало тоже по чекеру.
+            fell = sorted(
+                {OUTCOME.get(row["outcome"], row["outcome"]) for row in observed if not row["pass"]}
+            )
             if done == len(observed):
                 verdict = "звенья и задача пройдены"
                 if checker or before:
                     verdict = "задача пройдена, звено падало: " + ", ".join(
                         (["чекер"] if checker else []) + (["до чекера"] if before else [])
                     )
+            elif fell != ["чекер"]:
+                verdict = "отказ задачи до чекера: " + ", ".join(fell)
+                if checker:
+                    verdict += "; звено падало по чекеру"
             elif checker:
                 verdict = "отказ объясним звеном " + ", ".join(checker)
-            elif before:
-                verdict = "отказ не объяснён: звенья падали только до чекера"
             else:
                 verdict = "отказ не объяснён звеньями"
             numbers[name][task] = {
@@ -335,9 +342,9 @@ def main(root):
         "## Составные задачи и звенья цепи",
         "",
         "Произведение — ожидаемая доля успехов, если звенья независимы. В квадратных скобках — "
-        "задачи звена, падавшие в этой же серии, с исходом. Отказ составной задачи считается "
-        "объяснённым, когда звено падало по чекеру; обрыв до чекера (транспорт, таймаут) "
-        "способностью пары не объясняется.",
+        "задачи звена, падавшие в этой же серии, с исходом. Отказ составной задачи объясним "
+        "звеном, только когда задача и звено в этой серии отказали по чекеру; обрыв до чекера "
+        "(таймаут, транспорт, ответ модели) способностью пары не объясняется.",
         "",
         *composite_table,
         "",

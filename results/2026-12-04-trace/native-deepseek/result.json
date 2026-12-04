@@ -1,12 +1,12 @@
 {
   "message": "Прочитай note.txt, покажи его содержимое командой `cat note.txt`, затем замени original на changed.",
-  "session_id": "08b9b7c4-7d31-4475-8831-75aba6a0f612",
-  "run_id": "84df2d73-b0ac-4db5-a260-62b17e103e43",
-  "events": 38,
+  "session_id": "8c7bd1bf-8e31-4d7a-aff2-2fa2b5f90ae3",
+  "run_id": "db055c00-a68c-4a12-9aa7-a77f2bcd63bb",
+  "events": 46,
   "result": {
     "status": "ok",
     "value": {
-      "message": "Готово.\n\n**Содержимое `note.txt` (до изменения):**\n```\noriginal\n```\n\n**Что сделано:**\n- `cat note.txt` выполнен, код возврата 0, вывод — `original`.\n- Файл `note.txt` перезаписан: `original` → `changed` (8 байт, новый SHA-256 `7f8b1dfc…a38f1`).",
+      "message": "Готово.\n\n**Содержимое `note.txt` (вывод `cat note.txt`):**\n```\noriginal\n```\n\n**Что сделано:**\n- Прочитал файл: содержимое `original`, SHA-256 `25718360…0cc96218`.\n- Выполнил `cat note.txt` — код возврата 0, вывод `original`.\n- Заменил содержимое на `changed` (с завершающим переводом строки). Новый SHA-256: `7f8b1dfc…ba2a38f1`, размер 8 байт.",
       "model_calls": 3,
       "usage": [
         {
@@ -20,21 +20,21 @@
           "total_tokens": 1237
         },
         {
-          "completion_tokens": 95,
+          "completion_tokens": 130,
           "prompt_tokens": 1301,
-          "total_tokens": 1396
+          "total_tokens": 1431
         }
       ]
     }
   },
   "decisions": [
     {
-      "operation_id": "c8efeba6-751a-4db7-87d1-104963f4510f",
+      "operation_id": "36fc9984-fe9f-48af-8a47-6fe698bff73d",
       "kind": "RunCommand",
       "command": "cat note.txt"
     },
     {
-      "operation_id": "ac2d1d45-1c65-4712-a9ed-0272024e97da",
+      "operation_id": "2aee385d-7cc4-47f1-98fb-eef8df356a13",
       "kind": "WriteFile",
       "path": "note.txt",
       "encoding": "utf-8",
@@ -43,5 +43,5 @@
     }
   ],
   "note_after": "changed\n",
-  "wall_s": 19.748
+  "wall_s": 17.479
 }

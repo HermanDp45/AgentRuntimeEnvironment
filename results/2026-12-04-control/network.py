@@ -24,7 +24,10 @@ def seconds(clock):
 
 
 def windows(path):
-    """Окно серии — от маркера started до маркера ended; вне серий строки пропускаются."""
+    """Окно серии — от маркера started до маркера ended; вне серий строки пропускаются.
+
+    Повтор серии той же пары даёт второе окно: в сводку идёт последнее.
+    """
     current, result = None, {}
     for line in Path(path).read_text(encoding="utf-8").splitlines():
         clock, _, rest = line.partition(" ")
@@ -70,7 +73,7 @@ def main(source):
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for name, runs in windows(source).items():
-        stats = summarize(runs[0])
+        stats = summarize(runs[-1])
         result[name] = stats
         lines.append(
             f"| {name} | {stats['samples']} | {stats['mean_loss_pct']}% | "

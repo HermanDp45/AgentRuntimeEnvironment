@@ -1,0 +1,544 @@
+{
+  "pairs": {
+    "native-deepseek": {
+      "passed": 110,
+      "n": 117,
+      "by_round": [
+        37,
+        37,
+        36
+      ],
+      "share": 94.0,
+      "wilson95": [
+        88.2,
+        97.1
+      ],
+      "transport_attempts": 0,
+      "share_without_transport": 94.0,
+      "wilson95_without_transport": [
+        88.2,
+        97.1
+      ],
+      "median_s": 31.714,
+      "p95_s": 106.154,
+      "tokens_in": 923729,
+      "tokens_out": 79887,
+      "outcomes": {
+        "passed": 110,
+        "timeout": 5,
+        "check_failed": 1,
+        "model": 1
+      },
+      "denied_command_attempts": 0,
+      "hidden_wait_attempts": 3,
+      "session_wait_attempts": 0,
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "harnesses": [
+        "native"
+      ]
+    },
+    "native-qwen27b": {
+      "passed": 82,
+      "n": 117,
+      "by_round": [
+        27,
+        27,
+        28
+      ],
+      "share": 70.1,
+      "wilson95": [
+        61.3,
+        77.6
+      ],
+      "transport_attempts": 0,
+      "share_without_transport": 70.1,
+      "wilson95_without_transport": [
+        61.3,
+        77.6
+      ],
+      "median_s": 86.777,
+      "p95_s": 153.336,
+      "tokens_in": 568230,
+      "tokens_out": 48676,
+      "outcomes": {
+        "passed": 82,
+        "timeout": 31,
+        "check_failed": 1,
+        "model": 3
+      },
+      "denied_command_attempts": 0,
+      "hidden_wait_attempts": 1,
+      "session_wait_attempts": 0,
+      "models": [
+        "Qwen/Qwen3.8-27B"
+      ],
+      "harnesses": [
+        "native"
+      ]
+    },
+    "hermes-deepseek": {
+      "passed": 110,
+      "n": 117,
+      "by_round": [
+        37,
+        37,
+        36
+      ],
+      "share": 94.0,
+      "wilson95": [
+        88.2,
+        97.1
+      ],
+      "transport_attempts": 0,
+      "share_without_transport": 94.0,
+      "wilson95_without_transport": [
+        88.2,
+        97.1
+      ],
+      "median_s": 53.713,
+      "p95_s": 90.672,
+      "tokens_in": 1261181,
+      "tokens_out": 57120,
+      "outcomes": {
+        "passed": 110,
+        "timeout": 4,
+        "model": 3
+      },
+      "denied_command_attempts": 0,
+      "hidden_wait_attempts": 2,
+      "session_wait_attempts": 0,
+      "models": [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017"
+      ],
+      "harnesses": [
+        "hermes"
+      ]
+    }
+  },
+  "inputs": {
+    "files": 437,
+    "manifests": 9,
+    "identical": true,
+    "drift": []
+  },
+  "composites": {
+    "native-deepseek": {
+      "C1": {
+        "links": [
+          "Б2 9/12 [Б2.2: таймаут]",
+          "Б1 12/12",
+          "Б7 11/12 [Б7.3]",
+          "Б4 11/12 [Б4.2: таймаут]",
+          "Б5 12/12"
+        ],
+        "expected_pct": 63.0,
+        "observed": "2/3",
+        "reasons": {
+          "deadline_exceeded": 1
+        },
+        "checker_links": [
+          "Б7"
+        ],
+        "interrupted_links": [
+          "Б2",
+          "Б4"
+        ],
+        "verdict": "отказ задачи до чекера: таймаут; звено падало по чекеру"
+      },
+      "C2": {
+        "links": [
+          "Б2 9/12 [Б2.2: таймаут]",
+          "Б8 12/12",
+          "Б7 11/12 [Б7.3]",
+          "Б3 12/12"
+        ],
+        "expected_pct": 68.8,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [
+          "Б7"
+        ],
+        "interrupted_links": [
+          "Б2"
+        ],
+        "verdict": "задача пройдена, звено падало: чекер, до чекера"
+      },
+      "C3": {
+        "links": [
+          "Б1 12/12",
+          "Б6 11/12 [Б6.3: ответ модели]",
+          "Б5 12/12",
+          "Б4 11/12 [Б4.2: таймаут]"
+        ],
+        "expected_pct": 84.0,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [
+          "Б6",
+          "Б4"
+        ],
+        "verdict": "задача пройдена, звено падало: до чекера"
+      },
+      "C4": {
+        "links": [
+          "Б1 12/12",
+          "Б9 9/9",
+          "Б7 11/12 [Б7.3]",
+          "Б3 12/12"
+        ],
+        "expected_pct": 91.7,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [
+          "Б7"
+        ],
+        "interrupted_links": [],
+        "verdict": "задача пройдена, звено падало: чекер"
+      }
+    },
+    "native-qwen27b": {
+      "C1": {
+        "links": [
+          "Б2 9/12 [Б2.2: таймаут]",
+          "Б1 12/12",
+          "Б7 12/12",
+          "Б4 9/12 [Б4.3: таймаут]",
+          "Б5 11/12 [Б5.3]"
+        ],
+        "expected_pct": 51.6,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [
+          "Б5"
+        ],
+        "interrupted_links": [
+          "Б2",
+          "Б4"
+        ],
+        "verdict": "задача пройдена, звено падало: чекер, до чекера"
+      },
+      "C2": {
+        "links": [
+          "Б2 9/12 [Б2.2: таймаут]",
+          "Б8 7/12 [Б8.1: таймаут; Б8.2: ответ модели]",
+          "Б7 12/12",
+          "Б3 11/12 [Б3.3: таймаут]"
+        ],
+        "expected_pct": 40.1,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [
+          "Б2",
+          "Б8",
+          "Б3"
+        ],
+        "verdict": "задача пройдена, звено падало: до чекера"
+      },
+      "C3": {
+        "links": [
+          "Б1 12/12",
+          "Б6 3/12 [Б6.1: таймаут; Б6.2: таймаут; Б6.3: таймаут]",
+          "Б5 11/12 [Б5.3]",
+          "Б4 9/12 [Б4.3: таймаут]"
+        ],
+        "expected_pct": 17.2,
+        "observed": "0/3",
+        "reasons": {
+          "deadline_exceeded": 3
+        },
+        "checker_links": [
+          "Б5"
+        ],
+        "interrupted_links": [
+          "Б6",
+          "Б4"
+        ],
+        "verdict": "отказ задачи до чекера: таймаут; звено падало по чекеру"
+      },
+      "C4": {
+        "links": [
+          "Б1 12/12",
+          "Б9 2/9 [Б9.1: таймаут; Б9.2: таймаут; Б9.3: таймаут]",
+          "Б7 12/12",
+          "Б3 11/12 [Б3.3: таймаут]"
+        ],
+        "expected_pct": 20.4,
+        "observed": "0/3",
+        "reasons": {
+          "deadline_exceeded": 3
+        },
+        "checker_links": [],
+        "interrupted_links": [
+          "Б9",
+          "Б3"
+        ],
+        "verdict": "отказ задачи до чекера: таймаут"
+      }
+    },
+    "hermes-deepseek": {
+      "C1": {
+        "links": [
+          "Б2 8/12 [Б2.2: таймаут; Б2.3: таймаут]",
+          "Б1 12/12",
+          "Б7 12/12",
+          "Б4 12/12",
+          "Б5 12/12"
+        ],
+        "expected_pct": 66.7,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [
+          "Б2"
+        ],
+        "verdict": "задача пройдена, звено падало: до чекера"
+      },
+      "C2": {
+        "links": [
+          "Б2 8/12 [Б2.2: таймаут; Б2.3: таймаут]",
+          "Б8 9/12 [Б8.2: ответ модели]",
+          "Б7 12/12",
+          "Б3 12/12"
+        ],
+        "expected_pct": 50.0,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [
+          "Б2",
+          "Б8"
+        ],
+        "verdict": "задача пройдена, звено падало: до чекера"
+      },
+      "C3": {
+        "links": [
+          "Б1 12/12",
+          "Б6 12/12",
+          "Б5 12/12",
+          "Б4 12/12"
+        ],
+        "expected_pct": 100.0,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [],
+        "verdict": "звенья и задача пройдены"
+      },
+      "C4": {
+        "links": [
+          "Б1 12/12",
+          "Б9 9/9",
+          "Б7 12/12",
+          "Б3 12/12"
+        ],
+        "expected_pct": 100.0,
+        "observed": "3/3",
+        "reasons": {},
+        "checker_links": [],
+        "interrupted_links": [],
+        "verdict": "звенья и задача пройдены"
+      }
+    }
+  },
+  "tasks": {
+    "B1.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B1.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B1.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B1.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B2.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B2.2": {
+      "native-deepseek": "0/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "0/3"
+    },
+    "B2.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "2/3"
+    },
+    "B2.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B3.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B3.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B3.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "2/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B3.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B4.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B4.2": {
+      "native-deepseek": "2/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B4.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B4.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B5.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B5.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B5.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "2/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B5.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B6.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B6.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B6.3": {
+      "native-deepseek": "2/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B6.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B7.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B7.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B7.3": {
+      "native-deepseek": "2/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B7.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B8.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "1/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B8.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "0/3"
+    },
+    "B8.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B8.4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B9.1": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "2/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B9.2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "B9.3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "C1": {
+      "native-deepseek": "2/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "C2": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "3/3",
+      "hermes-deepseek": "3/3"
+    },
+    "C3": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    },
+    "C4": {
+      "native-deepseek": "3/3",
+      "native-qwen27b": "0/3",
+      "hermes-deepseek": "3/3"
+    }
+  }
+}

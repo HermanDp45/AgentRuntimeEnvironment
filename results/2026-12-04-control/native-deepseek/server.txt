@@ -1,0 +1,27 @@
+{"project": "are-final-native", "date": "2026-12-04T02:22:42Z"}
+--- gateway counters ---
+    351 "POST /v0/approvals HTTP/1.1" 200
+    120 "POST /v0/tasks HTTP/1.1" 202
+    120 "POST /v0/sessions HTTP/1.1" 200
+    120 "POST /v0/close HTTP/1.1" 200
+    120 "GET /v0/runs/{id} HTTP/1.1" 200
+--- manager 409 ---
+12
+--- images ---
+are-final-native-gateway:latest 8fcfd1f9a3ba 209MB
+are-final-native-harness:latest 7381f446a25e 209MB
+are-final-native-llm-proxy:latest 9e0fd824643f 209MB
+are-final-native-sandbox-manager:latest e6256add5e38 215MB
+are-final-native-sandbox:v0 60e77abb37c1 201MB
+--- containers ---
+are-final-native-gateway-1 Up 30 minutes (healthy)
+are-final-native-harness-1 Up 30 minutes (healthy)
+are-final-native-sandbox-manager-1 Up 30 minutes (healthy)
+are-final-native-sandbox-image-1 Exited (0) 31 minutes ago
+are-final-native-llm-proxy-1 Up 31 minutes (healthy)
+session containers: 0
+workdir entries: 0
+--- listeners ---
+--- host ---
+cpu: 1, kernel 6.8.0-111-generic, Ubuntu 24.04.5 LTS
+Mem:            1967         819         585           2         757        1148
