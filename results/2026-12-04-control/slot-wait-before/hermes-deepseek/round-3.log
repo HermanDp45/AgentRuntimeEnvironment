@@ -1,0 +1,39 @@
+2026/12/04 00:45:23 NOTICE: /run/are-workdirs/2750569d61694e5abb84a14408d9ac4a: Unmounted rclone mount
+B1.1: passed (ok)
+2026/12/04 00:46:39 NOTICE: /run/are-workdirs/515f628d7b144cf7a163dfe974f8bda5: Unmounted rclone mount
+B1.2: passed (ok)
+2026/12/04 00:47:30 NOTICE: /run/are-workdirs/09a4fbcea1604c7985694bffc320ed10: Unmounted rclone mount
+B1.3: passed (ok)
+2026/12/04 00:48:17 NOTICE: /run/are-workdirs/ba2cc9113443470490636b52add1561f: Unmounted rclone mount
+B1.4: passed (ok)
+2026/12/04 00:49:14 NOTICE: /run/are-workdirs/91aab72092344a5e8e7d9de6a774bda1: Unmounted rclone mount
+B2.1: passed (ok)
+2026/12/04 00:51:35 NOTICE: /run/are-workdirs/d83fe0c9e78d47d1ab6e9391953fdc14: Unmounted rclone mount
+B2.2: timeout (deadline_exceeded)
+2026/12/04 00:52:26 NOTICE: /run/are-workdirs/f19dd539189944d6a192504d3ac44338: Unmounted rclone mount
+B2.3: passed (ok)
+2026/12/04 00:53:23 NOTICE: /run/are-workdirs/11dfd721bfb1420791fa5acccad68c49: Unmounted rclone mount
+B2.4: passed (ok)
+2026/12/04 00:54:10 NOTICE: /run/are-workdirs/29bab373eb8d4fbb96cada7d4548975d: Unmounted rclone mount
+B3.1: passed (ok)
+2026/12/04 00:54:59 NOTICE: /run/are-workdirs/384d036c18f743a1b67da3e6f7d09f59: Unmounted rclone mount
+B3.2: passed (ok)
+2026/12/04 00:55:49 NOTICE: /run/are-workdirs/05bcb40c7bc64c76ad50d26c58096c73: Unmounted rclone mount
+B3.3: passed (ok)
+2026/12/04 00:56:36 NOTICE: /run/are-workdirs/d73996a6455b4ae9b59c38608954e12e: Unmounted rclone mount
+B3.4: passed (ok)
+2026/12/04 00:57:21 NOTICE: /run/are-workdirs/98cc62b6965345bb80d6ac166b125be8: Unmounted rclone mount
+B4.1: passed (ok)
+2026/12/04 00:58:28 NOTICE: /run/are-workdirs/1802020f518948d3b270abab0b62a780: Unmounted rclone mount
+B4.2: passed (ok)
+2026/12/04 00:59:41 NOTICE: /run/are-workdirs/6521fedc0e004f9eb25add3edeb9db0b: Unmounted rclone mount
+B4.3: passed (ok)
+2026/12/04 01:00:37 NOTICE: /run/are-workdirs/0057f9908f894b0dba81014e3c19f61c: Unmounted rclone mount
+B4.4: passed (ok)
+2026/12/04 01:01:39 NOTICE: /run/are-workdirs/a513779c7b5a47ea8553730cac3249bf: Unmounted rclone mount
+B5.1: passed (ok)
+2026/12/04 01:02:59 NOTICE: /run/are-workdirs/f134edd10dc0425ea1d41efb1320195b: Unmounted rclone mount
+B5.2: passed (ok)
+2026/12/04 01:03:51 NOTICE: /run/are-workdirs/d92415f208c7472e851045c33ddcdb3b: Unmounted rclone mount
+B5.3: passed (ok)
+2026/12/04 01:04:58 NOTICE: /run/are-workdirs/d8599bf6ced14428893412d6adbbb48b: Unmounted rclone mount

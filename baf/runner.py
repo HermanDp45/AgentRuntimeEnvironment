@@ -30,6 +30,8 @@ TASKS = {path.parent.name.split("-")[0]: path.parent for path in sorted(ROOT.glo
 SMOKE = [f"B{n}.1" for n in range(1, 9)] + ["B9.1", "B9.2", "B9.3"]
 # Скрытые проверки делят слоты сессий с агентными; занятый слот ждём, а не засчитываем как отказ.
 HIDDEN_SLOT_WAIT_S = 120
+# Основная сессия ждёт слот по той же причине: при параллельных проходах харнес отвечает 503.
+SESSION_WAIT_S = 60
 
 
 def fixture_files(directory):
@@ -92,6 +94,20 @@ def run_checker(checker, directory):
     ):
         raise ValueError("Invalid checker verdict")
     return {"pass": verdict["pass"], "reason": verdict["reason"]}
+
+
+def open_session(client, kind, session_id, **payload):
+    """Открывает сессию, ожидая слот менеджера; возвращает число секунд ожидания."""
+    deadline, waited = time.monotonic() + SESSION_WAIT_S, 0.0
+    while True:
+        try:
+            api.post(client, "/v0/sessions", kind, session_id=session_id, **payload)
+            return waited
+        except httpx2.HTTPStatusError as error:
+            if error.response.status_code != 503 or time.monotonic() >= deadline:
+                raise
+            time.sleep(1)
+            waited += 1
 
 
 def provision_hidden(sandbox, session, files):
@@ -219,6 +235,7 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
     }
     started = time.monotonic()
     deadline = started + task["timeout_s"]
+    waited = 0.0
     approved_commands = {}
     completed_commands = set()
     try:
@@ -230,7 +247,9 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
         if model:
             payload["model_profile"] = model
         kind = "session.create" if mount else "session.fixture"
-        api.post(client, "/v0/sessions", kind, session_id=session_id, **payload)
+        waited = open_session(client, kind, session_id, **payload)
+        if waited:
+            row["session_wait_s"] = waited
         api.post(client, "/v0/tasks", "task", **run, message="\n".join(task["messages"]))
         with closing(
             api.events(client, run_id, stopped=lambda: time.monotonic() >= deadline)
@@ -346,7 +365,7 @@ def run_task(client, directory, *, mount=False, ssh_host=None, ssh_control=None,
             )
         finally:
             resources.close()
-    row["seconds"] = round(time.monotonic() - started, 3)
+    row["seconds"] = round(time.monotonic() - started - waited, 3)
     return row
 
 

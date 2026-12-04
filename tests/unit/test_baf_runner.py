@@ -3,6 +3,7 @@ import json
 import httpx2
 import pytest
 
+from baf import runner
 from baf.runner import TASKS, executed, run_task, signature, validate_code
 from contracts.v0 import FileData
 
@@ -307,3 +308,39 @@ def test_unconfirmed_close_records_session_and_stops_export(
     assert closes == [row["session_id"]] * attempts
     assert reason in row["reason"]
     assert stopped == [True]
+
+
+def gateway_with_slots(monkeypatch, statuses):
+    """Gateway, который отвечает заданными кодами подряд; ожидание слота идёт без пауз."""
+    monkeypatch.setattr(runner.time, "sleep", lambda seconds: None)
+    pending = list(statuses)
+
+    def handle(request):
+        return httpx2.Response(
+            pending.pop(0), json={"version": "0", "type": "session.create", "session_id": "s"}
+        )
+
+    return httpx2.Client(base_url="http://test", transport=httpx2.MockTransport(handle)), pending
+
+
+def test_session_opening_waits_for_a_free_session_slot(monkeypatch):
+    """Песочница скрытых тестов соседней попытки занимает четвёртый слот: попытка не теряется."""
+    client, pending = gateway_with_slots(monkeypatch, [503, 503, 200])
+    with client:
+        assert runner.open_session(client, "session.create", "s", files={}) == 2
+    assert pending == []
+
+
+def test_session_opening_gives_up_after_the_wait_limit(monkeypatch):
+    monkeypatch.setattr(runner, "SESSION_WAIT_S", 0)
+    client, pending = gateway_with_slots(monkeypatch, [503, 503, 200])
+    with client, pytest.raises(httpx2.HTTPStatusError):
+        runner.open_session(client, "session.create", "s", files={})
+    assert pending == [503, 200]
+
+
+def test_session_opening_does_not_wait_on_other_rejections(monkeypatch):
+    client, pending = gateway_with_slots(monkeypatch, [409, 200])
+    with client, pytest.raises(httpx2.HTTPStatusError):
+        runner.open_session(client, "session.create", "s", files={})
+    assert pending == [200]

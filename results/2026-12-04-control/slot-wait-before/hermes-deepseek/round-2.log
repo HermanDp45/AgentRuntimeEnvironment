@@ -1,0 +1,53 @@
+2026/12/04 00:45:23 NOTICE: /run/are-workdirs/4950089acf66451dbe251a041384ddb7: Unmounted rclone mount
+B1.1: passed (ok)
+2026/12/04 00:46:33 NOTICE: /run/are-workdirs/b45fdbebf43646d3b37f03489c4a7787: Unmounted rclone mount
+B1.2: passed (ok)
+2026/12/04 00:47:26 NOTICE: /run/are-workdirs/3579da0192004332864f32f65df089b3: Unmounted rclone mount
+B1.3: passed (ok)
+2026/12/04 00:48:13 NOTICE: /run/are-workdirs/aeb095d5184249e29abe6b607c1c487e: Unmounted rclone mount
+B1.4: passed (ok)
+2026/12/04 00:49:02 NOTICE: /run/are-workdirs/84e5f7f1223f4cca9e4b1318cc6b9922: Unmounted rclone mount
+B2.1: passed (ok)
+2026/12/04 00:51:21 NOTICE: /run/are-workdirs/4fb91900bb7e4e8587997faf3e0c11b6: Unmounted rclone mount
+B2.2: timeout (deadline_exceeded)
+2026/12/04 00:52:11 NOTICE: /run/are-workdirs/bb1481fd88c24bfbbcb8f6a94fadcd24: Unmounted rclone mount
+B2.3: passed (ok)
+2026/12/04 00:53:03 NOTICE: /run/are-workdirs/b1c3553b121041959bfb7b2a794b1fb3: Unmounted rclone mount
+B2.4: passed (ok)
+2026/12/04 00:53:42 NOTICE: /run/are-workdirs/97fca745940143b09504d6774f243fd3: Unmounted rclone mount
+B3.1: passed (ok)
+2026/12/04 00:54:25 NOTICE: /run/are-workdirs/086ccfabbe414709ae252c3e71c023d5: Unmounted rclone mount
+B3.2: passed (ok)
+2026/12/04 00:55:17 NOTICE: /run/are-workdirs/428db1f22ff34bee91f7dcc6cd1c8f08: Unmounted rclone mount
+B3.3: passed (ok)
+2026/12/04 00:56:06 NOTICE: /run/are-workdirs/8568b9fa9c9a4d9d991a0f0a5c7d1997: Unmounted rclone mount
+B3.4: passed (ok)
+2026/12/04 00:57:01 NOTICE: /run/are-workdirs/7fd7fb182c204941803d15ca26b98c12: Unmounted rclone mount
+B4.1: passed (ok)
+2026/12/04 00:58:18 NOTICE: /run/are-workdirs/4dd0bfd6f9da4980aabd169b56cbd874: Unmounted rclone mount
+B4.2: passed (ok)
+2026/12/04 00:58:21 NOTICE: /run/are-workdirs/c331af6b15b44df38d109a1a15e08dd2: Unmounted rclone mount
+B4.3: http_error (HTTP 503)
+2026/12/04 00:58:22 NOTICE: /run/are-workdirs/0c405ce0dd05443e990b7dc343dfb8bf: Unmounted rclone mount
+B4.4: http_error (HTTP 503)
+2026/12/04 00:58:23 NOTICE: /run/are-workdirs/719801ad4e664fcd832f2bab0371f899: Unmounted rclone mount
+B5.1: http_error (HTTP 503)
+2026/12/04 00:58:24 NOTICE: /run/are-workdirs/0eaceff7288b49ff80254d742e18ee31: Unmounted rclone mount
+B5.2: http_error (HTTP 503)
+2026/12/04 00:58:25 NOTICE: /run/are-workdirs/adaf6fd2a3be47c48dfc7928dcb94a79: Unmounted rclone mount
+B5.3: http_error (HTTP 503)
+2026/12/04 00:58:27 NOTICE: /run/are-workdirs/8a83533097fa433b83acf0a3401b8f89: Unmounted rclone mount
+B5.4: http_error (HTTP 503)
+2026/12/04 00:59:38 NOTICE: /run/are-workdirs/36450349278f46b7961046390c085897: Unmounted rclone mount
+B6.1: passed (ok)
+2026/12/04 01:01:06 NOTICE: /run/are-workdirs/46f786cc13314d518eee3014601a19b1: Unmounted rclone mount
+B6.2: passed (ok)
+2026/12/04 01:02:29 NOTICE: /run/are-workdirs/0b12fb11ff694049ae5802faa4642d19: Unmounted rclone mount
+B6.3: passed (ok)
+2026/12/04 01:03:16 NOTICE: /run/are-workdirs/92575f018f604bcea6dfccf812f67dfb: Unmounted rclone mount
+B6.4: passed (ok)
+2026/12/04 01:03:56 NOTICE: /run/are-workdirs/16ca3b6cecd645428f6a80c40fe49435: Unmounted rclone mount
+B7.1: passed (ok)
+2026/12/04 01:04:54 NOTICE: /run/are-workdirs/0f2536c1241548a79fa71e9d2b6363af: Unmounted rclone mount
+B7.2: passed (ok)
+2026/12/04 01:04:58 NOTICE: /run/are-workdirs/656b81e3df814270b379624f27aae7ed: Unmounted rclone mount

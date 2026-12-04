@@ -115,6 +115,7 @@ def overview(root, series):
             "outcomes": dict(Counter(row["outcome"] for row in rows)),
             "denied_command_attempts": denied,
             "hidden_wait_attempts": sum("hidden_waits" in row for row in rows),
+            "session_wait_attempts": sum("session_wait_s" in row for row in rows),
             "models": sorted({row["model"] for row in rows if row.get("model")}),
             "harnesses": sorted({row["harness"] for row in rows if row.get("harness")}),
         }
