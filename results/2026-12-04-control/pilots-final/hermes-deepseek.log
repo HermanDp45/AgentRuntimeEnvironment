@@ -1,0 +1,5 @@
+2026/12/04 02:04:59 NOTICE: /run/are-workdirs/422c22dccb4a499bbebb7d8800f1136d: Unmounted rclone mount
+B1.1: passed (ok)
+2026/12/04 02:05:59 NOTICE: /run/are-workdirs/567fd1d2c5804d2e85e94164de20c99e: Unmounted rclone mount
+C3: passed (ok)
+Результаты в results/2026-12-04-control/pilots-final/hermes-deepseek.jsonl

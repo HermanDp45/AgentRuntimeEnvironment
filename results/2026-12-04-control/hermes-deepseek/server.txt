@@ -1,0 +1,19 @@
+{"project": "are-final-hermes", "date": "2026-12-04T01:46:25Z", "note": "Счётчики накоплены с старта контейнеров и охватывают также два прерванных прогона этой ночи (03:06–03:17 и 03:29–04:00 МСК); окно только финальной серии не выделено: контейнер gateway пересоздан при следующем переключении стека"}
+--- gateway counters (since container start) ---
+    821 "POST /v0/approvals HTTP/1.1" 200
+    310 "POST /v0/tasks HTTP/1.1" 202
+    310 "POST /v0/sessions HTTP/1.1" 200
+    310 "GET /v0/runs/{id} HTTP/1.1" 200
+    307 "POST /v0/close HTTP/1.1" 200
+      6 "POST /v0/sessions HTTP/1.1" 503
+--- manager 409 (since container start) ---
+25
+--- images ---
+are-final-hermes-gateway:latest e420930a149c 209MB
+are-final-hermes-harness:latest 7cc7e2b025 209MB
+are-final-hermes-hermes:latest f3a59732e4aa 4.65GB
+--- containers ---
+session containers: 0
+workdir entries: 0
+--- host ---
+cpu: 1, kernel 6.8.0-111-generic, Ubuntu 24.04.5 LTS
