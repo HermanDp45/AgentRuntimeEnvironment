@@ -8,14 +8,14 @@
 
 | Что | Где в коде | Как работает |
 |---|---|---|
-| Цикл и остановка | [loop.py:51](../services/harness/src/agent_harness/loop.py#L51) | Ответ без tool_calls завершает задачу; иначе инструменты исполняются по очереди |
-| Контекст | [loop.py:97](../services/harness/src/agent_harness/loop.py#L97) | System, сообщения пользователя, assistant/tool_calls и связанные tool-ответы |
-| Схемы и проверка инструментов | [tools.py:27](../services/harness/src/agent_harness/tools.py#L27) | Три инструмента, JSON-параметры проверяются моделями contracts/v0.py |
-| Подтверждение и diff | [tools.py:51](../services/harness/src/agent_harness/tools.py#L51), [runtime.py:144](../services/harness/src/agent_harness/runtime.py#L144) | Авточтение; для записи — свежий SHA и diff, для команды — её текст; ожидание решения пользователя |
-| Обработка ошибок | [loop.py:65](../services/harness/src/agent_harness/loop.py#L65) | Ошибка инструмента возвращается модели; транспортный сбой останавливает запуск |
-| Протокол сандбокса | [clients.py:52](../services/harness/src/agent_harness/clients.py#L52) | Один operation_id, SSE, восстановление наблюдения без повторного POST |
-| Сессии и запуски | [runtime.py:59](../services/harness/src/agent_harness/runtime.py#L59) | История сессии и один активный запуск; run_id защищает от повторного старта |
-| Модель | [clients.py:24](../services/harness/src/agent_harness/clients.py#L24) | Обращение к llm-proxy; модель выбирается LLM_MODEL в Compose |
+| Цикл и остановка | [loop.py:53](../services/harness/src/agent_harness/loop.py#L53) | Ответ без tool_calls завершает задачу; иначе инструменты исполняются по очереди |
+| Контекст | [loop.py:99](../services/harness/src/agent_harness/loop.py#L99) | System, сообщения пользователя, assistant/tool_calls и связанные tool-ответы |
+| Схемы и проверка инструментов | [tools.py:32](../services/harness/src/agent_harness/tools.py#L32) | Три инструмента, JSON-параметры проверяются моделями contracts/v0.py |
+| Подтверждение и diff | [tools.py:56](../services/harness/src/agent_harness/tools.py#L56), [runtime.py:176](../services/harness/src/agent_harness/runtime.py#L176) | Авточтение; для записи — свежий SHA и diff, для команды — её текст; ожидание решения пользователя |
+| Обработка ошибок | [loop.py:67](../services/harness/src/agent_harness/loop.py#L67) | Ошибка инструмента возвращается модели; транспортный сбой останавливает запуск |
+| Протокол сандбокса | [clients.py:80](../services/harness/src/agent_harness/clients.py#L80) | Один operation_id, SSE, восстановление наблюдения без повторного POST |
+| Сессии и запуски | [runtime.py:64](../services/harness/src/agent_harness/runtime.py#L64) | История сессии и один активный запуск; run_id защищает от повторного старта |
+| Модель | [clients.py:25](../services/harness/src/agent_harness/clients.py#L25) | Обращение к llm-proxy; профиль модели задаёт клиент (`--model`), иначе `LLM_MODEL` в Compose |
 
 По умолчанию запускается собственный цикл. [Дополнительный Compose-файл](../services/harness/hermes/compose.yml) задаёт `HARNESS_BACKEND=hermes` и подключает Hermes v0.23.4 через Unix-сокет. Оба варианта используют общий менеджер сандбоксов, LLM-прокси и процедуру подтверждения. Точки адаптации и ограничения описаны в [ADR-0016](adr/0016-hermes-wrapper.md).
 

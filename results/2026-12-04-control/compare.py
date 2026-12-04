@@ -6,6 +6,7 @@
 Результат: matrix.md со таблицами для отчёта и matrix.json с теми же числами.
 """
 
+import hashlib
 import json
 import math
 import statistics
@@ -123,7 +124,7 @@ def overview(root, series):
         lines.append(
             f"| {label} | {' / '.join(map(str, by_round))} | {passed}/{len(rows)} | "
             f"{stats['share']}% ({low}–{high}) | "
-            f"{stats['median_s']:.3f} / {stats['p95_s']:.3f} | "
+            f"{stats['median_s']:.1f} / {stats['p95_s']:.1f} | "
             f"{thousands(stats['tokens_in'])} / {thousands(stats['tokens_out'])} | {denied} | "
             f"{stats['transport_attempts']} | {stats['share_without_transport']}% "
             f"({stats['wilson95_without_transport'][0]}–{stats['wilson95_without_transport'][1]}) |"
@@ -165,18 +166,48 @@ def groups(tasks, series):
     return lines
 
 
+OUTCOME = {
+    "check_failed": "чекер",
+    "timeout": "таймаут",
+    "transport": "транспорт",
+    "http_error": "HTTP",
+    "runner_error": "раннер",
+    "stream_incomplete": "поток",
+    "cleanup_error": "очистка",
+}
+
+
 def rate(rows, prefix):
     """Успехи и число попыток группы задач, например B2."""
     group = [row for row in rows if row["task_id"].split(".")[0] == prefix]
     return sum(row["pass"] for row in group), len(group)
 
 
+def rus(task_id):
+    """B2.2 → Б2.2: в таблицах идентификаторы задач пишутся по-русски."""
+    return task_id.replace("B", "Б", 1)
+
+
+def link_faults(rows, prefix):
+    """Отказы звена: задачи с отказом чекера и задачи, оборванные до чекера."""
+    failed = [row for row in rows if row["task_id"].split(".")[0] == prefix and not row["pass"]]
+    checker = sorted({row["task_id"] for row in failed if row["outcome"] == "check_failed"})
+    before = sorted(
+        {
+            (row["task_id"], OUTCOME.get(row["outcome"], row["outcome"]))
+            for row in failed
+            if row["outcome"] != "check_failed"
+        }
+    )
+    return checker, before
+
+
 def composites(series):
     """Составные задачи: наблюдение против произведения долей звеньев и причины отказов."""
     lines = [
         "| Пара | Задача | Доли успехов звеньев цепи | Произведение | Наблюдение | "
-        "Причины отказов |",
-        "|---|---|---|---:|---:|---|",
+        "Причины отказов | Вывод |",
+        "|---|---|---|---:|---:|---|---|",
     ]
     numbers = {}
     for name, label in PAIRS:
@@ -188,23 +219,46 @@ def composites(series):
             observed = [row for row in rows if row["task_id"] == task]
             if not observed:
                 continue
-            links, expected = [], 100.0
+            links, expected, checker, before = [], 100.0, [], []
             for link in chain.split(" → "):
                 passed, total = rate(rows, "B" + link[1:])
                 expected *= passed / total
-                links.append(f"{link} {passed}/{total}")
+                faults, breaks = link_faults(rows, "B" + link[1:])
+                notes = [rus(task_id) for task_id in faults]
+                notes += [f"{rus(task_id)}: {why}" for task_id, why in breaks]
+                tag = f" [{'; '.join(notes)}]" if notes else ""
+                links.append(f"{link} {passed}/{total}" + tag)
+                checker += [link] if faults else []
+                before += [link] if breaks else []
             done = sum(row["pass"] for row in observed)
             reasons = Counter(row["reason"][:70] for row in observed if not row["pass"])
+            # Свойство базиса: отказ составной задачи считается объяснённым, если в этой же
+            # серии звено падало по чекеру. Обрыв до чекера способностью пары не объясняется.
+            if done == len(observed):
+                verdict = "звенья и задача пройдены"
+                if checker or before:
+                    verdict = "задача пройдена, звено падало: " + ", ".join(
+                        (["чекер"] if checker else []) + (["до чекера"] if before else [])
+                    )
+            elif checker:
+                verdict = "отказ объясним звеном " + ", ".join(checker)
+            elif before:
+                verdict = "отказ не объяснён: звенья падали только до чекера"
+            else:
+                verdict = "отказ не объяснён звеньями"
             numbers[name][task] = {
                 "links": links,
                 "expected_pct": round(expected, 1),
                 "observed": f"{done}/{len(observed)}",
                 "reasons": dict(reasons),
+                "checker_links": checker,
+                "interrupted_links": before,
+                "verdict": verdict,
             }
             why = "; ".join(f"{reason} ×{count}" for reason, count in reasons.most_common(2))
             lines.append(
                 f"| {label} | {task} | {' → '.join(links)} | {expected:.0f}% | "
-                f"{done}/{len(observed)} | {why or '—'} |"
+                f"{done}/{len(observed)} | {why or '—'} | {verdict} |"
             )
     return numbers, lines
 
@@ -223,6 +277,39 @@ def failures(series):
     return lines
 
 
+def inputs(root, series):
+    """Хеши входов во всех манифестах серий — между собой и против дерева репозитория."""
+    tree = Path(__file__).resolve().parents[2]
+    manifests = [
+        json.loads(path.read_text(encoding="utf-8"))
+        for name in series
+        for path in sorted((root / name).glob("round-*.manifest.json"))
+    ]
+    hashes = [manifest["inputs_sha256"] for manifest in manifests]
+    identical = all(h == hashes[0] for h in hashes)
+    drift = sorted(
+        path
+        for path, digest in hashes[0].items()
+        if not (tree / path).is_file()
+        or hashlib.sha256((tree / path).read_bytes()).hexdigest() != digest
+    )
+    note = (
+        f"Входы серий: {len(hashes[0])} файлов в {len(manifests)} манифестах; "
+        + ("хеши во всех манифестах совпадают" if identical else "манифесты РАЗЛИЧАЮТСЯ")
+        + (
+            " и совпадают с деревом репозитория."
+            if not drift
+            else f"; в дереве репозитория отличаются: {', '.join(drift[:10])}."
+        )
+    )
+    return {
+        "files": len(hashes[0]),
+        "manifests": len(manifests),
+        "identical": identical,
+        "drift": drift,
+    }, note
+
+
 def main(root):
     root = Path(root)
     series = {name: load(root, name) for name, _ in PAIRS}
@@ -231,12 +318,13 @@ def main(root):
         raise SystemExit("Нет собранных серий: сначала summarize.py для каждой пары")
     tasks = next(iter(series.values()))["tasks"]
     numbers, table = overview(root, series)
+    checked, note = inputs(root, series)
     basis, composite_table = composites(series)
     lines = [
         "# Матрица «БАФ × пара» на одном стенде",
         "",
         "В ячейках — успешные попытки из трёх. Стенд один: папка и клиент на Mac, "
-        "сервисы и сандбоксы на VPS.",
+        "сервисы и сандбоксы на VPS. " + note,
         "",
         *table,
         "",
@@ -246,8 +334,10 @@ def main(root):
         "",
         "## Составные задачи и звенья цепи",
         "",
-        "Произведение — ожидаемая доля успехов, если звенья независимы. Причины отказов — "
-        "первые слова вердикта чекера или код исхода.",
+        "Произведение — ожидаемая доля успехов, если звенья независимы. В квадратных скобках — "
+        "задачи звена, падавшие в этой же серии, с исходом. Отказ составной задачи считается "
+        "объяснённым, когда звено падало по чекеру; обрыв до чекера (транспорт, таймаут) "
+        "способностью пары не объясняется.",
         "",
         *composite_table,
         "",
@@ -265,6 +355,7 @@ def main(root):
         json.dumps(
             {
                 "pairs": numbers,
+                "inputs": checked,
                 "composites": basis,
                 "tasks": {
                     task: {

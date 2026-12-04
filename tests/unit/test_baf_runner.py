@@ -84,6 +84,17 @@ def test_hidden_validation_names_the_failed_check(monkeypatch, tmp_path):
     assert detail == "упали test_rejects_broken"
 
 
+def test_slow_hidden_validation_is_not_cut_short(monkeypatch, tmp_path):
+    """На нагруженном стенде скрытая проверка идёт дольше 10 с: нагрузка — не отказ пары."""
+    hidden_sandbox(monkeypatch, lambda body, state: httpx2.Response(200, json={}))
+    clock = iter((0.0, 20.0))
+    monkeypatch.setattr("baf.runner.time.monotonic", lambda: next(clock, 30.0))
+    tests = tmp_path / "hidden_tests.py"
+    tests.write_text("def test_slug():\n    assert True\n")
+
+    assert validate_code({"slug.py": FileData(content="x\n", sha256="b" * 64)}, tests) == (None, 0)
+
+
 def test_hidden_validation_gives_up_when_no_slot_is_freed(monkeypatch, tmp_path):
     monkeypatch.setattr("baf.runner.HIDDEN_SLOT_WAIT_S", 0)
     hidden_sandbox(

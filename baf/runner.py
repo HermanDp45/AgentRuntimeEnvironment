@@ -32,6 +32,9 @@ SMOKE = [f"B{n}.1" for n in range(1, 9)] + ["B9.1", "B9.2", "B9.3"]
 HIDDEN_SLOT_WAIT_S = 120
 # Основная сессия ждёт слот по той же причине: при параллельных проходах харнес отвечает 503.
 SESSION_WAIT_S = 60
+# Скрытые проверки крошечные, но на VPS с 1 vCPU под тремя параллельными проходами pytest
+# стартует 5–10 с: прежние 5 с превращали нагрузку стенда в отказ пары.
+HIDDEN_TEST_TIMEOUT_S = 30
 
 
 def fixture_files(directory):
@@ -169,13 +172,13 @@ def validate_code(files, tests):
                 "exec",
                 session_id=session,
                 operation_id=operation,
-                timeout_s=5,
+                timeout_s=HIDDEN_TEST_TIMEOUT_S,
                 operation={
                     "kind": "RunCommand",
                     "command": f"python -m pytest -q test_hidden.py --junitxml={report}",
                 },
             )
-            deadline = time.monotonic() + 10
+            deadline = time.monotonic() + HIDDEN_TEST_TIMEOUT_S + 10
             while time.monotonic() < deadline:
                 response = sandbox.get(f"/v0/operations/{operation}")
                 response.raise_for_status()
@@ -183,7 +186,7 @@ def validate_code(files, tests):
                 if state["state"] == "finished":
                     return judge(sandbox, session, report, state["result"], expected), waits
                 time.sleep(0.05)
-            return "отчёт pytest не получен за 10 с", waits
+            return f"отчёт pytest не получен за {HIDDEN_TEST_TIMEOUT_S + 10} с", waits
         finally:
             api.post(sandbox, "/v0/release", "release", session_id=session)
 
