@@ -26,8 +26,9 @@ sequenceDiagram
     Mac->>G: session.create: порт WebDAV, export_token
     G->>H: сессия
     H->>M: provision.mount
-    M->>Mac: rclone FUSE по обратному SSH-каналу
-    Mac->>G: задача: сообщение, run_id; SSE
+    Note over Mac,D: до сессии: SSH -R связал rclone FUSE на сервере с экспортом папки
+    M->>D: контейнер сессии: /work — точка монтирования, ro
+    Mac->>G: задача: сообщение, run_id, затем SSE
     G->>H: запуск
     H->>P: запрос №1
     P->>L: chat.completions с инструментами
