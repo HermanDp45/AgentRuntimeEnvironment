@@ -17,6 +17,9 @@ def export(tmp_path):
     (root / ".git").mkdir()
     (root / ".git" / "config").write_text("private", encoding="utf-8")
     (root / ".env").write_text("private", encoding="utf-8")
+    history = root / ".agent-runtime" / "history"
+    history.mkdir(parents=True)
+    (history / "events.jsonl").write_text("private", encoding="utf-8")
     outside = tmp_path / "outside"
     outside.write_text("outside", encoding="utf-8")
     (root / "link").symlink_to(outside)
@@ -37,9 +40,11 @@ def test_export_paths_and_auth_are_enforced(export):
     listing = client.request("PROPFIND", "/", headers={"Depth": "1"})
     assert listing.status_code == 207
     assert "note.txt" in listing.text
-    for hidden in (".git", ".env", "link", "hardlink"):
+    # Каталог истории чата по умолчанию скрыт, если выбран домашний каталог.
+    for hidden in (".git", ".env", ".agent-runtime", "link", "hardlink"):
         assert hidden not in listing.text
-    for path in ("/.git/config", "/.GIT/config", "/.env", "/link", "/hardlink", "/%2e%2e/outside"):
+    hidden = ("/.git/config", "/.GIT/config", "/.env", "/.AGENT-RUNTIME/history/events.jsonl")
+    for path in (*hidden, "/link", "/hardlink", "/%2e%2e/outside"):
         assert client.get(path).status_code in (403, 404)
         reply = client.put(path, content=b"changed", headers={"X-Workdir-Sha256": "missing"})
         assert reply.status_code in (403, 404, 412)

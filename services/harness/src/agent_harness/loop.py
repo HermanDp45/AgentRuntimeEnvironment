@@ -80,6 +80,7 @@ class Engine:
                     "phase": "executed",
                     "operation_id": str(identifier),
                     "kind": operation.kind,
+                    **tools.target(operation),
                     "duration_s": time.monotonic() - tool_started,
                     "status": result.status,
                     "exit_code": result.value.get("exit_code"),
@@ -188,6 +189,7 @@ class Engine:
                                 "phase": "requested",
                                 "operation_id": str(identifier),
                                 "kind": operation.kind,
+                                **tools.target(operation),
                             },
                         )
                         result = None

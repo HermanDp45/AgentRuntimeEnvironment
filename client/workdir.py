@@ -26,7 +26,7 @@ def allowed(name):
     return (
         name not in ("", ".", "..")
         and not any(char in name for char in "\0\\/")
-        and lower not in (".git", ".env")
+        and lower not in (".git", ".env", ".agent-runtime")
         and not lower.startswith((".env.", "._are_"))
     )
 

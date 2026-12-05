@@ -1,19 +1,26 @@
 """Матрица «БАФ × пара» по сериям одного стенда: успехи, разброс, время, токены и отказы.
 
-    python3 results/2026-12-04-control/compare.py results/2026-12-04-control
+    python3 results/2026-12-04-control/compare.py results/2026-12-04-control [--tree]
 
 Серии должны быть собраны summarize.py (full.jsonl и summary.json в каталоге пары).
 Результат: matrix.md со таблицами для отчёта и matrix.json с теми же числами.
+Входы серий сверяются с ревизией, на которой серии шли: рабочее дерево меняется позже
+серии, и его отличие не отменяет числа. --tree сверяет с рабочим деревом.
 """
 
+import argparse
 import hashlib
+import io
 import json
 import math
 import statistics
-import sys
+import subprocess
+import tarfile
 from collections import Counter
 from pathlib import Path
 
+REVISION = "dbbf7e7"
+REPO = Path(__file__).resolve().parents[2]
 PAIRS = [
     ("native-deepseek", "Свой + DeepSeek"),
     ("native-qwen27b", "Свой + Qwen3.8-27B"),
@@ -284,40 +291,59 @@ def failures(series):
     return lines
 
 
-def inputs(root, series):
-    """Хеши входов во всех манифестах серий — между собой и против дерева репозитория."""
-    tree = Path(__file__).resolve().parents[2]
-    manifests = [
-        json.loads(path.read_text(encoding="utf-8"))
+def revision_files(revision, repo=REPO):
+    """SHA-256 файлов ревизии по git archive: рабочее дерево и индекс не читаются."""
+    archive = subprocess.run(
+        ["git", "archive", revision], cwd=repo, check=True, capture_output=True
+    ).stdout
+    with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+        return {
+            member.name: hashlib.sha256(tar.extractfile(member).read()).hexdigest()
+            for member in tar.getmembers()
+            if member.isfile()
+        }
+
+
+def manifest_hashes(root, series):
+    """inputs_sha256 всех манифестов серий: по одному на проход каждой пары."""
+    return [
+        json.loads(path.read_text(encoding="utf-8"))["inputs_sha256"]
         for name in series
         for path in sorted((root / name).glob("round-*.manifest.json"))
     ]
-    hashes = [manifest["inputs_sha256"] for manifest in manifests]
-    identical = all(h == hashes[0] for h in hashes)
-    drift = sorted(
-        path
-        for path, digest in hashes[0].items()
-        if not (tree / path).is_file()
-        or hashlib.sha256((tree / path).read_bytes()).hexdigest() != digest
-    )
+
+
+def inputs(hashes, files, revision):
+    """Хеши входов во всех манифестах серий — между собой и против эталона files.
+
+    files — путь → SHA-256 эталона; файла нет в эталоне — тоже отличие.
+    """
+    identical = all(hashes[0] == other for other in hashes)
+    drift = sorted(path for path, digest in hashes[0].items() if files.get(path) != digest)
+    if revision:
+        same, differ = f"ревизией {revision}", f"ревизии {revision}"
+    else:
+        # С чем совпадают и от чего отличаются: падежи разные.
+        same, differ = "рабочим деревом", "рабочего дерева"
     note = (
-        f"Входы серий: {len(hashes[0])} файлов в {len(manifests)} манифестах; "
+        f"Входы серий: {len(hashes[0])} файлов в {len(hashes)} манифестах; "
         + ("хеши во всех манифестах совпадают" if identical else "манифесты РАЗЛИЧАЮТСЯ")
         + (
-            " и совпадают с деревом репозитория."
+            f" и совпадают с {same}."
             if not drift
-            else f"; в дереве репозитория отличаются: {', '.join(drift[:10])}."
+            else f"; от {differ} отличаются: {', '.join(drift[:10])}."
         )
     )
     return {
+        "revision": revision,
         "files": len(hashes[0]),
-        "manifests": len(manifests),
+        "manifests": len(hashes),
         "identical": identical,
         "drift": drift,
     }, note
 
 
-def main(root):
+def main(root, use_tree=False):
     root = Path(root)
     series = {name: load(root, name) for name, _ in PAIRS}
     series = {name: data for name, data in series.items() if data}
@@ -325,7 +351,16 @@ def main(root):
         raise SystemExit("Нет собранных серий: сначала summarize.py для каждой пары")
     tasks = next(iter(series.values()))["tasks"]
     numbers, table = overview(root, series)
-    checked, note = inputs(root, series)
+    hashes = manifest_hashes(root, series)
+    if use_tree:
+        files = {
+            path: hashlib.sha256((REPO / path).read_bytes()).hexdigest()
+            for path in hashes[0]
+            if (REPO / path).is_file()
+        }
+        checked, note = inputs(hashes, files, None)
+    else:
+        checked, note = inputs(hashes, revision_files(REVISION), REVISION)
     basis, composite_table = composites(series)
     lines = [
         "# Матрица «БАФ × пара» на одном стенде",
@@ -383,4 +418,10 @@ def main(root):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    parser = argparse.ArgumentParser(description="Матрица «БАФ × пара» по сериям одного стенда")
+    parser.add_argument("root", type=Path, help="каталог серий с full.jsonl по парам")
+    parser.add_argument(
+        "--tree", action="store_true", help="сверить входы с рабочим деревом, а не с ревизией серий"
+    )
+    args = parser.parse_args()
+    main(args.root, args.tree)

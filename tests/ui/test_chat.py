@@ -5,6 +5,7 @@ import os
 import threading
 import time
 from collections import deque
+from pathlib import Path
 
 import httpx2
 import pytest
@@ -92,6 +93,90 @@ class Server:
                 self.interrupt_once = True
                 self.sequence = 1
                 self.finish()
+            elif body["message"] == "tools":
+                # Порядок событий харнеса: чтение для diff идёт без события requested.
+                self.emit(
+                    "status",
+                    {
+                        "phase": "model_reply",
+                        "model_call": 1,
+                        "duration_s": 0.1,
+                        "model": "scripted-model",
+                    },
+                )
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "requested",
+                        "operation_id": "r1",
+                        "kind": "ReadFile",
+                        "path": "note.txt",
+                    },
+                )
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "executed",
+                        "operation_id": "r1",
+                        "kind": "ReadFile",
+                        "path": "note.txt",
+                        "duration_s": 0.1,
+                        "status": "ok",
+                    },
+                )
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "requested",
+                        "operation_id": "w1",
+                        "kind": "WriteFile",
+                        "path": "note.txt",
+                    },
+                )
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "executed",
+                        "operation_id": "r2",
+                        "kind": "ReadFile",
+                        "path": "note.txt",
+                        "duration_s": 0.05,
+                        "status": "ok",
+                    },
+                )
+                self.emit(
+                    "approval_required",
+                    {
+                        "operation_id": "w1",
+                        "operation": {"kind": "WriteFile", "path": "note.txt"},
+                        "diff": "--- note.txt\n+++ note.txt\n-original\n+changed",
+                    },
+                )
+            elif body["message"] == "legacy":
+                # Сервер прежней сборки: в событиях инструмента нет пути к файлу.
+                self.emit(
+                    "tool",
+                    {"phase": "requested", "operation_id": "r1", "kind": "ReadFile"},
+                )
+                for identifier in ("r1", "r2"):
+                    self.emit(
+                        "tool",
+                        {
+                            "phase": "executed",
+                            "operation_id": identifier,
+                            "kind": "ReadFile",
+                            "duration_s": 0.1,
+                            "status": "ok",
+                        },
+                    )
+                self.emit(
+                    "approval_required",
+                    {
+                        "operation_id": "op1",
+                        "operation": {"kind": "WriteFile", "path": "note.txt"},
+                        "diff": "--- note.txt\n+++ note.txt\n-original\n+changed",
+                    },
+                )
             else:
                 self.emit("status", {"phase": "model_reply", "model_call": 1, "duration_s": 0.1})
                 self.emit(
@@ -106,6 +191,42 @@ class Server:
         if path == "/v0/approvals":
             if body["approved"]:
                 self.files["note.txt"]["content"] = "changed"
+            if body["operation_id"] == "w1" and body["approved"]:
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "executed",
+                        "operation_id": "w1",
+                        "kind": "WriteFile",
+                        "path": "note.txt",
+                        "duration_s": 0.2,
+                        "status": "ok",
+                    },
+                )
+                self.emit(
+                    "tool", {"phase": "requested", "operation_id": "c1", "kind": "RunCommand"}
+                )
+                self.emit(
+                    "approval_required",
+                    {
+                        "operation_id": "c1",
+                        "operation": {"kind": "RunCommand", "command": "cat note.txt"},
+                    },
+                )
+                return httpx2.Response(202, json={})
+            if body["operation_id"] == "c1" and body["approved"]:
+                self.emit("tool", {"phase": "stdout", "operation_id": "c1", "text": "changed"})
+                self.emit(
+                    "tool",
+                    {
+                        "phase": "executed",
+                        "operation_id": "c1",
+                        "kind": "RunCommand",
+                        "duration_s": 0.3,
+                        "status": "ok",
+                        "exit_code": 0,
+                    },
+                )
             self.emit("message", {"text": "Готово"})
             self.finish()
         if path == "/v0/cancel":
@@ -186,11 +307,90 @@ def test_preview_approval_history_and_cleanup(qt_app, chat, approved):
     wait(qt_app, window.send_button.isEnabled)
     assert window.chat.toPlainText().count("Готово") == 1
     assert window.file_content.toPlainText() == ("changed" if approved else "original")
+    assert ("Разрешено" if approved else "Отклонено") in window.activity.toPlainText()
     assert sum(path == "/v0/approvals" for _, path, _ in server.requests) == 1
     session = window.session
     send(window, "history")
     wait(qt_app, window.send_button.isEnabled)
     assert window.session == session and "edit | history" in window.chat.toPlainText()
+
+
+def saved_events(window):
+    path = Path(window.history.directory) / "events.jsonl"
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_activity_log_names_files_and_commands_and_keeps_history(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "tools")
+    wait(qt_app, window.approval.isVisible)
+    QTest.mouseClick(window.allow, Qt.MouseButton.LeftButton)
+    wait(qt_app, lambda: window.pending == "c1")
+    QTest.mouseClick(window.allow, Qt.MouseButton.LeftButton)
+    wait(qt_app, window.send_button.isEnabled)
+    assert window.activity.toPlainText().split("\n", 1)[1].splitlines() == [
+        "Ответ модели #1 · scripted-model · 0.10 с",
+        "Чтение файла: note.txt",
+        "Результат: ok · 0.10 с",
+        "Запись файла: note.txt",
+        "Чтение файла: note.txt · для diff · ok · 0.05 с",
+        "Запись файла: note.txt — ждёт разрешения",
+        "Разрешено",
+        "Результат: ok · 0.20 с",
+        "Команда: cat note.txt — ждёт разрешения",
+        "Разрешено",
+        "changed",
+        "Результат: ok · 0.30 с · exit 0",
+    ]
+    saved = (Path(window.history.directory) / "chat.md").read_text(encoding="utf-8")
+    events = saved_events(window)
+    assert "```diff\n--- note.txt\n+++ note.txt\n-original\n+changed\n```" in saved
+    assert "Команда: cat note.txt — ждёт разрешения" in saved and "Разрешено" in saved
+    kept = [event for event in events if event["type"] in ("user", "assistant", "result")]
+    assert [(event["type"], event.get("text")) for event in kept] == [
+        ("user", "tools"),
+        ("assistant", "Готово"),
+        ("result", None),
+    ]
+    decisions = [event["approved"] for event in events if event["type"] == "decision"]
+    assert decisions == [True, True]
+    assert "test-client-token" not in saved + json.dumps(events)
+
+
+def test_server_without_file_paths_keeps_plain_tool_lines(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "legacy")
+    wait(qt_app, window.approval.isVisible)
+    assert window.activity.toPlainText().splitlines()[1:] == [
+        "Чтение файла",
+        "Результат: ok · 0.10 с",
+        "Результат: ok · 0.10 с",
+        "Запись файла: note.txt — ждёт разрешения",
+    ]
+
+
+def test_history_is_exported_by_the_button_and_saved_on_close(qt_app, chat, tmp_path, monkeypatch):
+    window, server = chat
+    connect(qt_app, window)
+    target = tmp_path / "export" / "chat.md"
+    monkeypatch.setattr(
+        QFileDialog, "getSaveFileName", lambda *args: (str(target), "Markdown (*.md)")
+    )
+    QTest.mouseClick(window.save_history_button, Qt.MouseButton.LeftButton)
+    assert "Не удалось сохранить историю" in window.status.text()
+    target.parent.mkdir()
+    send(window, "history")
+    wait(qt_app, window.send_button.isEnabled)
+    QTest.mouseClick(window.save_history_button, Qt.MouseButton.LeftButton)
+    exported = target.read_text(encoding="utf-8")
+    assert "- Сервер: http://127.0.0.1:8080\n" in exported and "## Вы — " in exported
+    assert "history" in exported and "test-client-token" not in exported
+    window.close()
+    wait(qt_app, lambda: not window.isVisible())
+    saved = Path(window.history.directory) / "chat.md"
+    assert saved.read_text(encoding="utf-8") == exported
 
 
 def test_cancel_waiting_and_close_active(qt_app, chat):
@@ -334,7 +534,19 @@ def test_gui_over_http_with_real_sandbox(qt_app):
         wait(qt_app, window.send_button.isEnabled, timeout=20)
         assert window.file_content.toPlainText() == "changed"
         assert "кодом 1" in window.chat.toPlainText()
-        assert "output" in window.activity.toPlainText()
+        journal = window.activity.toPlainText()
+        assert "output" in journal
+        # Путь к файлу и текст команды доходят от настоящего харнеса до журнала.
+        for line in (
+            "Чтение файла: note.txt",
+            "Чтение файла: note.txt · для diff · ok",
+            "Запись файла: note.txt — ждёт разрешения",
+            "Команда: echo output; echo failure >&2; exit 1 — ждёт разрешения",
+            "Разрешено",
+        ):
+            assert line in journal
+        saved = Path(window.history.directory, "chat.md").read_text(encoding="utf-8")
+        assert "```diff" in saved and "+changed" in saved
         output = os.getenv("GUI_SCREENSHOT")
         if output:
             assert window.grab().save(output)
@@ -445,3 +657,10 @@ def test_live_answer_and_collapsible_thinking(qt_app, chat):
     wait(qt_app, window.send_button.isEnabled)
     assert window.chat.toPlainText().count("Первые слова") == 1
     assert "Проверяю" not in window.chat.toPlainText()
+    events = saved_events(window)
+    answers = [event["text"] for event in events if event["type"] == "assistant"]
+    thoughts = [event["text"] for event in events if event["type"] == "reasoning"]
+    assert answers == ["Первые слова"] and thoughts == ["Проверяю"]
+    saved = Path(window.history.directory) / "chat.md"
+    assert "Первые слова" in saved.read_text(encoding="utf-8")
+    assert "Проверяю" not in saved.read_text(encoding="utf-8")

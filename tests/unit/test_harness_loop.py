@@ -116,6 +116,32 @@ def test_read_write_diff_approval_and_command_error_in_context():
     assert any(data.get("usage") for _, data in events)
 
 
+def test_tool_events_name_the_file_including_the_read_for_a_diff():
+    sha = hashlib.sha256(b"old").hexdigest()
+    model = Model(
+        reply(calls=[call("r", "read_file", path="a.txt")]),
+        reply(calls=[call("w", "write_file", path="a.txt", content="new", expected_sha256=sha)]),
+        reply(calls=[call("c", "run_command", command="cat a.txt")]),
+        reply("Готово"),
+    )
+    _, _, _, events = run(model, Sandbox(), [True, True])
+    announced = [
+        data
+        for kind, data in events
+        if kind == "tool" and data["phase"] in ("requested", "executed")
+    ]
+    # Чтение старой версии для diff идёт без события requested — узнаётся по пути.
+    assert [(data["kind"], data.get("path")) for data in announced] == [
+        ("ReadFile", "a.txt"),
+        ("ReadFile", "a.txt"),
+        ("WriteFile", "a.txt"),
+        ("ReadFile", "a.txt"),
+        ("WriteFile", "a.txt"),
+        ("RunCommand", None),
+        ("RunCommand", None),
+    ]
+
+
 def test_denial_is_a_tool_result_and_does_not_execute_command():
     model = Model(
         reply(calls=[call("c", "run_command", command="touch bad")]), reply("Отказ принят")

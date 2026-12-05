@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+from pathlib import Path
 from uuid import UUID, uuid4
 
 import httpx2
@@ -38,6 +39,7 @@ from PySide6.QtWidgets import (
 
 from client import api
 from client.appearance import DiffHighlight, apply_theme
+from client.history import History
 from client.remote import RemoteWorkdir
 from client.workdir import Workdir
 
@@ -166,6 +168,8 @@ class ChatWindow(QMainWindow):
         self.release_started = False
         self.last_files = {}
         self.workdir = None
+        self.history = History()
+        self.announced = set()
         self.ssh_host = self.ssh_control = None
         self.folder = None
         self.setWindowTitle("Agent Runtime")
@@ -387,6 +391,9 @@ class ChatWindow(QMainWindow):
         tabs.addTab(self.activity, "Действия")
         tabs.addTab(file_panel, "Файлы")
         layout.addWidget(tabs, 1)
+        self.save_history_button = QPushButton("Сохранить историю…")
+        self.save_history_button.clicked.connect(self.export_history)
+        layout.addWidget(self.save_history_button, 0, Qt.AlignmentFlag.AlignLeft)
         return widget
 
     @Slot(Qt.ColorScheme)
@@ -435,7 +442,12 @@ class ChatWindow(QMainWindow):
         if not isinstance(message, str):
             message = error_message(message)
         self.status.setText(message)
-        self.activity.appendPlainText(message)
+        self.log(message)
+
+    def log(self, text):
+        """Строка журнала действий — на экран и в историю сессии."""
+        self.activity.appendPlainText(text)
+        self.history.add("activity", text=text)
 
     def set_busy(self, busy):
         self.busy = busy
@@ -444,6 +456,7 @@ class ChatWindow(QMainWindow):
         )
         self.cancel_button.setEnabled(bool(self.run_id) and not self.closing)
         self.refresh_files.setEnabled(self.send_button.isEnabled())
+        self.save_history_button.setEnabled(bool(self.session))
         if self.session:
             self.connect_button.setEnabled(self.send_button.isEnabled())
 
@@ -537,6 +550,15 @@ class ChatWindow(QMainWindow):
         self.connect_button.setText("Новый чат")
         self.connect_button.clicked.disconnect(self.connect_chat)
         self.connect_button.clicked.connect(self.new_chat)
+        self.history.start(
+            self.url.text(),
+            self.model_picker.currentData(),
+            Path(self.folder).name if self.folder else None,
+        )
+        if self.history.directory:
+            self.log("История чата: " + str(self.history.directory))
+        else:
+            self.log("История чата не сохраняется: " + str(self.history.error))
         self.set_busy(False)
         self.collect_files()
         self.message.setFocus()
@@ -553,6 +575,8 @@ class ChatWindow(QMainWindow):
         self.thinking_call = None
         self.answer_start = None
         self.append_message("Вы", message)
+        self.history.add("user", text=message)
+        self.announced.clear()
         self.message.clear()
         self.set_busy(True)
         self.cancel_button.setEnabled(False)
@@ -617,11 +641,12 @@ class ChatWindow(QMainWindow):
             self.status.setText(labels.get(result["status"], "Задача завершена"))
             if result.get("error"):
                 code = result["error"]["code"]
-                self.activity.appendPlainText(
+                self.log(
                     "Для выбранной модели на сервере не задан API-ключ."
                     if code == "api_key_missing"
                     else "Ошибка: " + code
                 )
+            self.history.finished(result)
             self.run_id = self.pending = None
             self.approval.hide()
             self.cancel_button.setEnabled(False)
@@ -631,12 +656,14 @@ class ChatWindow(QMainWindow):
         kind = event["event"]
         if kind == "model_delta":
             if data["channel"] == "reasoning_content":
+                self.history.reasoning += data["text"]
                 self.thinking_toggle.show()
                 if self.thinking_call not in (None, data["model_call"]):
                     self.thinking.appendPlainText("")
                 self.thinking_call = data["model_call"]
                 view = self.thinking
             elif data["channel"] == "content":
+                self.history.answer += data["text"]
                 if self.answer_start is None:
                     self.append_message("Агент", "")
                     self.answer_start = self.chat.document().characterCount() - 1
@@ -648,6 +675,7 @@ class ChatWindow(QMainWindow):
             cursor.insertText(data["text"], QTextCharFormat())
             view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
         elif kind == "message":
+            self.history.assistant(data["text"])
             if self.answer_start is None:
                 self.append_message("Агент", data["text"])
             else:
@@ -659,9 +687,18 @@ class ChatWindow(QMainWindow):
         elif kind == "approval_required":
             self.pending = data["operation_id"]
             operation = data["operation"]
+            writing = operation["kind"] == "WriteFile"
+            self.history.add("approval", operation=operation, diff=data.get("diff"))
+            # Команда видна только в запросе на разрешение: в событии инструмента её нет.
+            requested = (
+                f"Запись файла: {operation['path']}"
+                if writing
+                else f"Команда: {operation['command']}"
+            )
+            self.log(requested + " — ждёт разрешения")
             self.operation.setText(
                 "Запись файла: " + operation["path"]
-                if operation["kind"] == "WriteFile"
+                if writing
                 else "Выполнение команды в сандбоксе"
             )
             self.diff.enabled = "diff" in data
@@ -671,23 +708,31 @@ class ChatWindow(QMainWindow):
             self.approval.show()
             self.status.setText("Агент ждёт вашего разрешения")
         elif kind == "tool":
-            phase = data.get("phase")
+            phase, identifier = data.get("phase"), data["operation_id"]
             if phase in ("stdout", "stderr"):
-                self.activity.appendPlainText(data["text"].rstrip())
+                self.log(data["text"].rstrip())
             elif phase == "requested":
-                names = {
-                    "ReadFile": "Чтение файла",
-                    "WriteFile": "Запись файла",
-                    "RunCommand": "Команда",
-                }
-                self.activity.appendPlainText(names.get(data["kind"], data["kind"]))
+                # Команда приходит со следующим событием — запросом на разрешение.
+                self.announced.add(identifier)
+                if data["kind"] != "RunCommand":
+                    name = {"ReadFile": "Чтение файла", "WriteFile": "Запись файла"}.get(
+                        data["kind"], data["kind"]
+                    )
+                    self.log(name + (": " + data["path"] if data.get("path") else ""))
             elif phase == "executed":
-                self.activity.appendPlainText(
-                    f"Результат: {data['status']} · {data['duration_s']:.2f} с"
-                    + (f" · exit {data['exit_code']}" if data.get("exit_code") is not None else "")
-                )
+                outcome = f"{data['status']} · {data['duration_s']:.2f} с"
+                if data.get("exit_code") is not None:
+                    outcome += f" · exit {data['exit_code']}"
+                # Чтение без события requested — прежняя версия файла, взятая для diff.
+                pre_read = data["kind"] == "ReadFile" and data.get("path")
+                if pre_read and identifier not in self.announced:
+                    self.log(f"Чтение файла: {data['path']} · для diff · {outcome}")
+                else:
+                    self.log("Результат: " + outcome)
         elif kind == "status" and data.get("phase") == "model_reply":
-            self.activity.appendPlainText(
+            self.history.model = data.get("model")
+            self.history.reasoned(data["model_call"])
+            self.log(
                 f"Ответ модели #{data['model_call']} · {data.get('model') or 'модель не указана'}"
                 f" · {data['duration_s']:.2f} с"
             )
@@ -728,6 +773,9 @@ class ChatWindow(QMainWindow):
         operation = self.pending
         self.allow.setEnabled(False)
         self.deny.setEnabled(False)
+        # Решение фиксируется в момент нажатия: ответ на POST может прийти позже событий задачи.
+        self.history.add("decision", approved=approved, operation_id=operation)
+        self.activity.appendPlainText("Разрешено" if approved else "Отклонено")
         self.job(
             lambda: api.post(
                 self.client,
@@ -754,6 +802,17 @@ class ChatWindow(QMainWindow):
             # Повтор того же approval идемпотентен; решение можно отправить снова.
             self.allow.setEnabled(True)
             self.deny.setEnabled(True)
+
+    @Slot()
+    def export_history(self):
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Сохранить историю", "history.md", "Markdown (*.md)"
+        )
+        if path:
+            try:
+                self.history.export(path)
+            except OSError as error:
+                self.show_error(f"Не удалось сохранить историю: {error}")
 
     @Slot()
     def cancel(self):
@@ -786,6 +845,7 @@ class ChatWindow(QMainWindow):
 
     def closeEvent(self, event):
         if self.close_done or not self.client:
+            self.history.save()
             event.accept()
             return
         event.ignore()

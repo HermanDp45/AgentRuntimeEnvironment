@@ -120,3 +120,10 @@ RunCommand видит /work на чтение. Закрытие удаляет �
 файлы клиента. [Устройство](../docs/adr/0010-local-workdir.md).
 
 Событие `run.event` с `event=model_delta` содержит номер обращения `model_call`, канал `content` или `reasoning_content` и очередной фрагмент `text`. Смещение `sequence` действует и для этих событий. После проверки ответа приходит прежнее полное `message`. Клиент с потоковым отображением завершает им текущий текст. Единственный итог задачи по-прежнему приходит в `run.result`. Обрыв ответа модели до завершения потока исключает исполнение частичного tool call. Содержимое фрагментов хранится в памяти сессии.
+
+Событие `run.event` с `event=tool` содержит `operation_id`, `kind` и `phase`:
+`requested`, `executed`, `stdout`, `stderr` или `finished`. Для ReadFile и WriteFile
+в фазах `requested` и `executed` передаётся относительный `path`; у RunCommand его нет —
+текст команды приходит только в `approval_required`. Чтение прежней версии файла для diff
+идёт с новым `operation_id` и без фазы `requested`. Поле появилось 5 декабря ([ADR-0020](../docs/adr/0020-client-history.md));
+сервер прежней сборки шлёт события без `path`.

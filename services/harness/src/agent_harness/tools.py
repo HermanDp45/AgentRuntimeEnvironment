@@ -53,6 +53,11 @@ def parse(call):
     return model.model_validate({**arguments, "kind": model.__name__})
 
 
+def target(operation):
+    """Поле события инструмента о том, над чем работа: путь к файлу; у команды только вид."""
+    return {"path": operation.path} if isinstance(operation, (ReadFile, WriteFile)) else {}
+
+
 async def preview(operation, execute):
     data = {"operation": operation.model_dump()}
     if isinstance(operation, WriteFile):
