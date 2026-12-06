@@ -182,6 +182,28 @@ docker compose --env-file /opt/are-checkpoint/runtime.env -p are-checkpoint \
   -f docker-compose.yml -f services/sandbox-manager/compose.remote.yml up -d --wait
 ```
 
+## Остановка
+
+Закройте окно чата и выполните на сервере команду запуска с `down` вместо `up`:
+
+```sh
+cd /opt/are-checkpoint/src
+docker compose --env-file /opt/are-checkpoint/runtime.env -p are-checkpoint \
+  -f docker-compose.yml -f services/sandbox-manager/compose.remote.yml down
+```
+
+`down` останавливает и удаляет контейнеры стека и его сеть; образы, ключи и копия проекта
+остаются. Включить стек обратно можно командой из раздела «После перезагрузки сервера».
+
+`stop` вместо `down` только останавливает контейнеры, не удаляя их; обратно — та же команда
+с `start`.
+
+Контейнеров сессий после закрытого окна не остаётся — команда ниже печатает пустой вывод:
+
+```sh
+docker ps -a --filter label=are.owner=are-checkpoint --format '{{.Names}}'
+```
+
 ## Проверка инструкции
 
 Стек на новом Ubuntu VPS развёрнут агентом 25 ноября
@@ -189,3 +211,8 @@ docker compose --env-file /opt/are-checkpoint/runtime.env -p are-checkpoint \
 и состояния хоста. 6 декабря шаги 1–4 сверены с этим хостом (только чтение): пакеты Ubuntu,
 права файлов, ответы `/health`; сервер видит репозиторий на GitHub. На чистой машине инструкция
 целиком не пройдена — отметки в [TASKS.md](../TASKS.md).
+
+Остановка и повторный запуск (`down`, `stop`, `start`, команда после перезагрузки) проверены
+6 декабря локально в Docker Desktop на том же `docker-compose.yml`, но с тестовым файлом Compose,
+не с `compose.remote.yml`: после запуска все сервисы healthy, `/health` — 200, после `down`
+контейнеров и сетей не остаётся, образы остаются.
