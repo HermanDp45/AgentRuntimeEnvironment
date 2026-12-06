@@ -1,9 +1,9 @@
-make test-ci — 2026-12-07, macOS 26.3 arm64, Python 3.13.15, PySide6 6.10.1, Docker Desktop (Engine 27.3.1). Полный лог в репозиторий не кладу: строки ниже отобраны как в results/2026-11-06-gui-v0.
+make test-ci — 2026-12-07, macOS 26.3 arm64, Python 3.13.15, PySide6 6.10.1, Docker Desktop (Engine 27.3.1). Полный лог в репозиторий не кладу: строки ниже отобраны как в results/2026-11-06-gui-v0. Дерево `8a956c6` с исправленным помощником клика в tests/ui/test_chat.py; тестовый стек после прогона снят.
 
 All checks passed!
-158 passed in 3.75s
-16 passed in 22.52s
-16 passed, 3 skipped in 3.71s
+158 passed in 4.04s
+16 passed in 22.83s
+16 passed, 3 skipped in 3.68s
 B1.1: passed (ok)
 B2.1: passed (ok)
 B3.1: passed (ok)

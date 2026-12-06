@@ -1,6 +1,6 @@
-Сквозные Qt-тесты на тестовом стеке — 2026-12-07: make up-test; HARNESS_TEST_URL=http://127.0.0.1:18080 make test-ui; make down-test.
+Сквозные Qt-тесты на тестовом стеке — 2026-12-07, то же дерево, что test-ci.txt: make up-test; HARNESS_TEST_URL=http://127.0.0.1:18080 make test-ui; make down-test.
 
-19 passed in 12.67s
+19 passed in 12.30s
 ui-compose exit code: 0
 down-test exit code: 0
 после down-test контейнеры и сети проекта are-offline удалены

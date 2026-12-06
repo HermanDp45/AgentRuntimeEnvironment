@@ -1,0 +1,4 @@
+Qt-тесты на Linux — 2026-12-07: pytest tests/ui в контейнере из linux.Dockerfile (Ubuntu 24.04, offscreen), uv 0.12.12, Python 3.13.15 и PySide6 6.10.1 из uv.lock. Команда — в README.md. Сквозные тесты не запускались: тестового стека в контейнере нет.
+
+16 passed, 3 skipped in 3.37s
+pytest exit code: 0

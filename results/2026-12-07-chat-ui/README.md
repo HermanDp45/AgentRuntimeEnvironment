@@ -18,6 +18,15 @@ HARNESS_TEST_URL=http://127.0.0.1:18080 make test-ui
 make down-test
 ```
 
+Qt-тесты на платформе CI — Linux, offscreen, версии из `uv.lock`; репозиторий монтируется
+только на чтение:
+
+```bash
+docker build -t are-qt-linux -f results/2026-12-07-chat-ui/linux.Dockerfile results/2026-12-07-chat-ui
+docker run --rm -v "$PWD":/src:ro are-qt-linux \
+    bash -c 'uv sync --frozen --group gui --group dev && uv run --frozen --no-sync pytest -q -p no:cacheprovider tests/ui'
+```
+
 Сервер заменён управляемым транспортом из `tests/ui/test_chat.py`: события модели и инструментов
 отправляет сценарий в `shots.py`. Для снимков и замера не нужны модель, Docker и экран; история
 сессии пишется во временную папку. Скрипт снимков перезаписывает PNG в этом каталоге.
@@ -50,4 +59,9 @@ make down-test
   аварийный перезапуск с очисткой. Полный лог в репозиторий не кладу: сохранены итоговые строки.
 - [ui-compose.txt](ui-compose.txt): 19 Qt-тестов на тестовом стеке — настоящий gateway, харнес,
   LLM-прокси и сандбокс с mock-моделью, которая отвечает потоком фрагментов.
+- [ui-linux.txt](ui-linux.txt): Qt-тесты в контейнере Ubuntu 24.04. На GitHub CI ревизия
+  `8a956c6` упала на одном тесте: помощник клика в `tests/ui/test_chat.py` попадал на крайний
+  пиксель строки «Размышления» — `cursorRect()` выделенного текста возвращает рамку в 1 px
+  у его правого края, на macOS клик ещё внутри ссылки, на Linux — уже снаружи. Помощник теперь
+  кликает в середину текста; код окна не менялся.
 - С живой моделью окно в этой правке не запускалось.

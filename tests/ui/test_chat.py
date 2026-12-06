@@ -13,7 +13,7 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6", reason="Install GUI dependencies: make setup-gui")
 from PySide6.QtCore import Qt, QUrl  # noqa: E402
-from PySide6.QtGui import QTextDocument  # noqa: E402
+from PySide6.QtGui import QTextCursor, QTextDocument  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QFileDialog  # noqa: E402
 
@@ -297,13 +297,20 @@ def lines(window):
 
 
 def click_text(window, text):
+    # Клик в середину текста: рамка выделения — 1 px у правого края, на Linux клик по нему
+    # попадает мимо ссылки.
     window.chat.verticalScrollBar().setValue(0)
-    found = window.chat.document().find(text)
+    end = window.chat.document().find(text)
+    assert not end.isNull(), f"{text!r} нет в ленте"
+    start = QTextCursor(end)
+    start.setPosition(end.anchor())
+    end.setPosition(end.position())
+    rect = window.chat.cursorRect(start) | window.chat.cursorRect(end)
     QTest.mouseClick(
         window.chat.viewport(),
         Qt.MouseButton.LeftButton,
         Qt.KeyboardModifier.NoModifier,
-        window.chat.cursorRect(found).center(),
+        rect.center(),
     )
 
 

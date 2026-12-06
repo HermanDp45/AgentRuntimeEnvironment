@@ -23,4 +23,4 @@ make setup-gui
 HARNESS_TEST_URL=http://127.0.0.1:18080 make test-ci
 ```
 
-Обычный Linux CI выполняет `make setup-gui` и `make test-ci`. Без `HARNESS_TEST_URL` три сквозных UI-теста пропускаются.
+Обычный Linux CI выполняет `make setup-gui` и `make test-ci`. Без `HARNESS_TEST_URL` три сквозных UI-теста пропускаются. Qt-тесты можно повторить на Linux в контейнере — команда в [results/2026-12-07-chat-ui](../../results/2026-12-07-chat-ui/README.md).
