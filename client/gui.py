@@ -2,13 +2,16 @@
 
 import argparse
 import os
+import re
 import sys
+from itertools import count
 from pathlib import Path
 from uuid import UUID, uuid4
 
 import httpx2
-from PySide6.QtCore import Qt, QThread, QTimer, Signal, Slot
+from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import (
+    QColor,
     QFont,
     QFontDatabase,
     QKeySequence,
@@ -16,6 +19,7 @@ from PySide6.QtGui import (
     QTextBlockFormat,
     QTextCharFormat,
     QTextCursor,
+    QTextDocument,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -31,8 +35,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSplitter,
     QTabWidget,
-    QTextEdit,
-    QToolButton,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -155,6 +158,97 @@ def labeled_field(title, field):
     return layout
 
 
+CARET = "▍"
+DOTS = ("●", "● ●", "● ● ●")
+
+
+class ChatDocument(QTextDocument):
+    """Лента не загружает ресурсы: картинка из ответа модели не читает диск и не ходит в сеть."""
+
+    def loadResource(self, _type, _name):
+        return None
+
+
+def markdown(text, colors):
+    """HTML ответа модели: заголовки компактнее, код на подложке, ссылки цветом темы."""
+    document = QTextDocument()
+    document.setMarkdown(text)
+    # Стили документа-источника не нужны: размер и шрифт лента берёт из темы окна.
+    html = document.toHtml()
+    html = html[html.index(">", html.index("<body")) + 1 :]
+    # Картинки не показываются: без загрузки это лишь сломанная иконка.
+    html = re.sub(r"<img [^>]*>", "", html)
+    for old, new in (
+        ("font-size:xx-large;", "font-size:13.5pt;"),
+        ("font-size:x-large;", "font-size:12.5pt;"),
+        ("font-size:large;", "font-size:11.5pt;"),
+        ("color:#0000ff;", f"color:{colors['accent']};"),
+        (
+            "font-family:'monospace';",
+            f"font-family:'monospace'; background-color:{colors['inset']};",
+        ),
+        ('<pre style="', f'<pre style="background-color:{colors["inset"]};'),
+    ):
+        html = html.replace(old, new)
+    return html
+
+
+class Turn:
+    """Ответ агента в ленте: рассуждения, шаги инструментов и текст — в порядке событий."""
+
+    keys = count()
+
+    def __init__(self):
+        self.items = []
+        self.streaming = None  # элемент, чей текст растёт прямо сейчас
+        self.waiting = False  # агент ждёт разрешения пользователя
+
+    def reasoning(self, call):
+        """Рассуждения вызова модели: пока они идут — раскрыты."""
+        for item in self.items:
+            if item["kind"] == "reasoning" and item["call"] == call:
+                return item
+        self.items.append(
+            {"kind": "reasoning", "call": call, "key": next(self.keys), "text": "", "open": True}
+        )
+        return self.items[-1]
+
+    def answer(self, call, text):
+        """Фрагмент текста вызова модели; с началом текста рассуждение сворачивается."""
+        self.close(call)
+        item = self.answer_item(call)
+        item["text"] += text
+        self.streaming = self.items.index(item)
+
+    def complete(self, text):
+        """Полный текст ответа заменяет накопленные фрагменты."""
+        self.answer_item().update(text=text, done=True)
+        self.streaming = None
+
+    def answer_item(self, call=None):
+        """Незавершённый текст ответа вызова модели; если его не было — новый элемент."""
+        for item in self.items:
+            if item["kind"] == "answer" and not item["done"] and call in (None, item["call"]):
+                return item
+        self.items.append({"kind": "answer", "call": call, "text": "", "done": False})
+        return self.items[-1]
+
+    def step(self, text):
+        self.items.append({"kind": "step", "text": text})
+
+    def close(self, call=None):
+        """Свернуть рассуждения одного вызова модели или все."""
+        for index, item in enumerate(self.items):
+            if item["kind"] == "reasoning" and (call is None or item["call"] == call):
+                item["open"] = False
+                if self.streaming == index:
+                    self.streaming = None
+
+    def finish(self):
+        self.close()
+        self.streaming, self.waiting = None, False
+
+
 class ChatWindow(QMainWindow):
     def __init__(self, url="http://127.0.0.1:8080", token=None, model_profile=None):
         super().__init__()
@@ -172,6 +266,9 @@ class ChatWindow(QMainWindow):
         self.announced = set()
         self.ssh_host = self.ssh_control = None
         self.folder = None
+        self.thread, self.turn, self.turn_start = [], None, None
+        self.caret, self.dots = False, 0
+        self.follow = True
         self.setWindowTitle("Agent Runtime")
         self.resize(1120, 780)
         self.setMinimumSize(720, 685)
@@ -278,35 +375,25 @@ class ChatWindow(QMainWindow):
         layout.setContentsMargins(15, 12, 15, 12)
         layout.setSpacing(8)
         layout.addWidget(label("Чат", "section"))
-        self.chat = QTextEdit()
+        self.chat = QTextBrowser()
         self.chat.setObjectName("chat")
-        self.chat.setReadOnly(True)
+        # Клик по ссылке только сигнализирует: переходы и браузер отключены.
+        self.chat.setOpenLinks(False)
+        self.chat.setOpenExternalLinks(False)
         self.chat.setAcceptRichText(False)
+        self.chat.setUndoRedoEnabled(False)
         self.chat.setPlaceholderText("Подключите чат, чтобы отправить первую задачу.")
+        self.chat.setDocument(ChatDocument(self.chat))
         self.chat.document().setDocumentMargin(10)
         self.chat.setMinimumHeight(72)
+        self.chat.anchorClicked.connect(self.toggle_reasoning)
         layout.addWidget(self.chat, 1)
-        self.answer_start = None
-        self.thinking_call = None
-        self.thinking_toggle = QToolButton()
-        self.thinking_toggle.setText("Думаю")
-        self.thinking_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.thinking_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.thinking_toggle.setObjectName("thinkingToggle")
-        self.thinking_toggle.setCheckable(True)
-        self.thinking_toggle.hide()
-        self.thinking = text_view("thinking")
-        self.thinking.setAccessibleName("Рассуждения модели")
-        self.thinking.setMaximumHeight(96)
-        self.thinking.hide()
-        self.thinking_toggle.toggled.connect(self.thinking.setVisible)
-        self.thinking_toggle.toggled.connect(
-            lambda open_: self.thinking_toggle.setArrowType(
-                Qt.ArrowType.DownArrow if open_ else Qt.ArrowType.RightArrow
-            )
-        )
-        layout.addWidget(self.thinking_toggle, alignment=Qt.AlignmentFlag.AlignLeft)
-        layout.addWidget(self.thinking)
+        bar = self.chat.verticalScrollBar()
+        bar.valueChanged.connect(self.track_bottom)
+        bar.rangeChanged.connect(self.stick_to_bottom)
+        self.pulse = QTimer(self)
+        self.pulse.setInterval(450)
+        self.pulse.timeout.connect(self.animate)
         layout.addWidget(self.approval_panel())
 
         self.message = QPlainTextEdit()
@@ -398,29 +485,180 @@ class ChatWindow(QMainWindow):
 
     @Slot(Qt.ColorScheme)
     def set_theme(self, scheme):
-        self.diff.colors = apply_theme(
+        self.diff.colors = self.colors = apply_theme(
             self,
             scheme,
             (self.url, self.token, self.chat, self.activity, self.file_content, self.message),
         )
         self.diff.rehighlight()
+        self.show_thread()
 
-    def append_message(self, author, message):
+    def ink(self, color, bold=False):
+        fmt = QTextCharFormat()
+        fmt.setForeground(QColor(self.colors[color]))
+        if bold:
+            fmt.setFontWeight(QFont.Weight.Bold)
+        return fmt
+
+    @Slot(int)
+    def track_bottom(self, value):
+        bar = self.chat.verticalScrollBar()
+        self.follow = bar.maximum() - value <= self.chat.fontMetrics().height()
+
+    def stick_to_bottom(self, *_):
+        """Лента уезжает вниз, только пока пользователь смотрит в её конец."""
+        bar = self.chat.verticalScrollBar()
+        if self.follow:
+            bar.setValue(bar.maximum())
+
+    def tail(self):
+        """Пустой блок в конце ленты."""
         cursor = QTextCursor(self.chat.document())
         cursor.movePosition(QTextCursor.MoveOperation.End)
-        header = QTextBlockFormat()
-        header.setTopMargin(12)
-        header.setBottomMargin(5)
         if cursor.position():
-            cursor.insertBlock(header)
-        else:
-            cursor.setBlockFormat(header)
-        bold = QTextCharFormat()
-        bold.setFontWeight(QFont.Weight.Bold)
-        cursor.insertText(author, bold)
+            cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
+        return cursor
+
+    def append_message(self, author, message):
+        self.thread.append((author, message))
+        self.write(self.tail(), (author, message))
+        self.stick_to_bottom()
+
+    def write(self, cursor, entry):
+        """Элемент ленты с блока под курсором: строка автора, затем текст."""
+        agent = isinstance(entry, Turn)
+        if agent and entry is self.turn:
+            self.turn_start = cursor.position()
+        block = QTextBlockFormat()
+        block.setTopMargin(12)
+        block.setBottomMargin(5)
+        block.setBackground(QColor(self.colors["agent_tint" if agent else "tint"]))
+        cursor.setBlockFormat(block)
+        name = "Агент" if agent else entry[0]
+        cursor.insertText(name, self.ink("agent" if agent else "accent", bold=True))
         cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
-        cursor.insertText(message, QTextCharFormat())
-        self.chat.verticalScrollBar().setValue(self.chat.verticalScrollBar().maximum())
+        if agent:
+            self.write_turn(cursor, entry)
+        else:
+            cursor.insertText(entry[1], QTextCharFormat())
+
+    def write_turn(self, cursor, turn):
+        """Рассуждения, шаги и текст ответа; курсор стоит в пустом блоке под именем агента."""
+        muted = self.ink("muted")
+        first = True
+
+        def place(fmt):
+            """Первый элемент занимает уже созданный пустой блок, остальные добавляют свой."""
+            nonlocal first
+            if first:
+                first = False
+                cursor.setBlockFormat(fmt)
+                cursor.setCharFormat(QTextCharFormat())
+            else:
+                cursor.insertBlock(fmt, QTextCharFormat())
+
+        for item in turn.items:
+            fmt = QTextBlockFormat()
+            fmt.setBottomMargin(4)
+            if item["kind"] == "answer":
+                place(fmt)
+                cursor.insertHtml(markdown(item["text"], self.colors))
+                continue
+            fmt.setTopMargin(2)
+            place(fmt)
+            if item["kind"] == "step":
+                cursor.insertText(item["text"], muted)
+                continue
+            link = QTextCharFormat(muted)
+            link.setAnchor(True)
+            link.setAnchorHref("reasoning:" + str(item["key"]))
+            cursor.insertText(("▾ " if item["open"] else "▸ ") + "Размышления", link)
+            if item["open"]:
+                fmt = QTextBlockFormat()
+                fmt.setLeftMargin(14)
+                place(fmt)
+                cursor.insertText(item["text"], muted)
+        if turn.streaming is not None:
+            if self.caret:
+                cursor.insertText(CARET, self.ink("accent"))
+        elif self.run_id and not turn.waiting:
+            place(QTextBlockFormat())
+            cursor.insertText(DOTS[self.dots], muted)
+
+    def show_turn(self):
+        """Новый ответ агента дописывается в конец ленты, идущий — перерисовывается целиком."""
+        cursor = QTextCursor(self.chat.document())
+        if self.turn_start is None:
+            self.write(self.tail(), self.turn)
+        else:
+            cursor.setPosition(self.turn_start)
+            cursor.movePosition(QTextCursor.MoveOperation.End, QTextCursor.MoveMode.KeepAnchor)
+            cursor.beginEditBlock()
+            cursor.removeSelectedText()
+            self.write(cursor, self.turn)
+            cursor.endEditBlock()
+        self.stick_to_bottom()
+
+    def show_thread(self):
+        """Вся лента из сохранённых сообщений: смена темы красит и прошлые ответы."""
+        bar = self.chat.verticalScrollBar()
+        value, follow = bar.value(), self.follow
+        cursor = QTextCursor(self.chat.document())
+        bar.blockSignals(True)
+        cursor.beginEditBlock()
+        cursor.select(QTextCursor.SelectionType.Document)
+        cursor.removeSelectedText()
+        for entry in self.thread:
+            if cursor.position():
+                cursor.insertBlock(QTextBlockFormat(), QTextCharFormat())
+            self.write(cursor, entry)
+        cursor.endEditBlock()
+        self.follow = follow
+        bar.blockSignals(False)
+        bar.setValue(bar.maximum() if follow else value)
+
+    @Slot(QUrl)
+    def toggle_reasoning(self, url):
+        """Клик по строке «Размышления»; ссылки из ответа модели ничего не открывают."""
+        key = url.toString().removeprefix("reasoning:")
+        if not key.isdigit():
+            return
+        for entry in self.thread:
+            if not isinstance(entry, Turn):
+                continue
+            for item in entry.items:
+                if item["kind"] == "reasoning" and item["key"] == int(key):
+                    item["open"] = not item["open"]
+                    if entry is self.turn:
+                        self.show_turn()
+                    else:
+                        self.show_thread()
+                    return
+
+    @Slot()
+    def animate(self):
+        """Каретка мигает в конце растущего текста; когда текста нет — бегут точки."""
+        if self.turn.waiting:
+            return
+        cursor = QTextCursor(self.chat.document())
+        cursor.movePosition(QTextCursor.MoveOperation.End)
+        if self.turn.streaming is None:
+            self.dots = (self.dots + 1) % len(DOTS)
+            cursor.movePosition(
+                QTextCursor.MoveOperation.StartOfBlock, QTextCursor.MoveMode.KeepAnchor
+            )
+            cursor.insertText(DOTS[self.dots], self.ink("muted"))
+            return
+        self.caret = not self.caret
+        end = cursor.position()
+        cursor.movePosition(
+            QTextCursor.MoveOperation.PreviousCharacter, QTextCursor.MoveMode.KeepAnchor
+        )
+        if cursor.selectedText() == CARET:
+            cursor.removeSelectedText()
+        else:
+            cursor.setPosition(end)
+            cursor.insertText(CARET, self.ink("accent"))
 
     def job(self, action, success, failure=None):
         worker = Job(action, self)
@@ -448,6 +686,13 @@ class ChatWindow(QMainWindow):
         """Строка журнала действий — на экран и в историю сессии."""
         self.activity.appendPlainText(text)
         self.history.add("activity", text=text)
+
+    def step(self, text):
+        """Действие агента: строка журнала и приглушённая строка в ответе агента."""
+        self.log(text)
+        if self.run_id and self.turn is not None:
+            self.turn.step(text)
+            self.show_turn()
 
     def set_busy(self, busy):
         self.busy = busy
@@ -569,15 +814,17 @@ class ChatWindow(QMainWindow):
         if not self.send_button.isEnabled() or not message:
             return
         self.run_id = str(uuid4())
-        self.thinking.clear()
-        self.thinking_toggle.setChecked(False)
-        self.thinking_toggle.hide()
-        self.thinking_call = None
-        self.answer_start = None
+        # Отправка возвращает ленту вниз, даже если пользователь листал вверх.
+        self.follow = True
         self.append_message("Вы", message)
         self.history.add("user", text=message)
         self.announced.clear()
         self.message.clear()
+        self.turn, self.turn_start = Turn(), None
+        self.caret, self.dots = False, 0
+        self.thread.append(self.turn)
+        self.show_turn()
+        self.pulse.start()
         self.set_busy(True)
         self.cancel_button.setEnabled(False)
         self.status.setText("Передаём задачу…")
@@ -622,6 +869,11 @@ class ChatWindow(QMainWindow):
     def stream_finished(self):
         self.sender().deleteLater()
         self.stream = None
+        if self.run_id:
+            # Поток кончился без итога задачи: индикатор остаётся, но уже не мигает.
+            self.pulse.stop()
+            self.caret = False
+            self.show_turn()
         self.set_busy(self.busy)
         self.finish_close()
 
@@ -639,15 +891,21 @@ class ChatWindow(QMainWindow):
                 "cancelled": "Задача отменена; завершённые правки сохранены",
             }
             self.status.setText(labels.get(result["status"], "Задача завершена"))
-            if result.get("error"):
-                code = result["error"]["code"]
-                self.log(
+            code = (result.get("error") or {}).get("code")
+            if result["status"] == "cancelled":
+                self.step("Задача отменена")
+            elif code:
+                self.step(
                     "Для выбранной модели на сервере не задан API-ключ."
                     if code == "api_key_missing"
                     else "Ошибка: " + code
                 )
+            self.turn.finish()
+            self.pulse.stop()
+            self.caret = False
             self.history.finished(result)
             self.run_id = self.pending = None
+            self.show_turn()
             self.approval.hide()
             self.cancel_button.setEnabled(False)
             self.collect_files()
@@ -657,33 +915,19 @@ class ChatWindow(QMainWindow):
         if kind == "model_delta":
             if data["channel"] == "reasoning_content":
                 self.history.reasoning += data["text"]
-                self.thinking_toggle.show()
-                if self.thinking_call not in (None, data["model_call"]):
-                    self.thinking.appendPlainText("")
-                self.thinking_call = data["model_call"]
-                view = self.thinking
+                item = self.turn.reasoning(data["model_call"])
+                item["text"] += data["text"]
+                self.turn.streaming = self.turn.items.index(item)
             elif data["channel"] == "content":
                 self.history.answer += data["text"]
-                if self.answer_start is None:
-                    self.append_message("Агент", "")
-                    self.answer_start = self.chat.document().characterCount() - 1
-                view = self.chat
+                self.turn.answer(data["model_call"], data["text"])
             else:
                 return
-            cursor = QTextCursor(view.document())
-            cursor.movePosition(QTextCursor.MoveOperation.End)
-            cursor.insertText(data["text"], QTextCharFormat())
-            view.verticalScrollBar().setValue(view.verticalScrollBar().maximum())
+            self.show_turn()
         elif kind == "message":
             self.history.assistant(data["text"])
-            if self.answer_start is None:
-                self.append_message("Агент", data["text"])
-            else:
-                cursor = QTextCursor(self.chat.document())
-                cursor.setPosition(self.answer_start)
-                cursor.movePosition(QTextCursor.MoveOperation.End, QTextCursor.MoveMode.KeepAnchor)
-                cursor.insertText(data["text"], QTextCharFormat())
-            self.answer_start = None
+            self.turn.complete(data["text"])
+            self.show_turn()
         elif kind == "approval_required":
             self.pending = data["operation_id"]
             operation = data["operation"]
@@ -695,7 +939,8 @@ class ChatWindow(QMainWindow):
                 if writing
                 else f"Команда: {operation['command']}"
             )
-            self.log(requested + " — ждёт разрешения")
+            self.turn.waiting = True
+            self.step(requested + " — ждёт разрешения")
             self.operation.setText(
                 "Запись файла: " + operation["path"]
                 if writing
@@ -718,7 +963,7 @@ class ChatWindow(QMainWindow):
                     name = {"ReadFile": "Чтение файла", "WriteFile": "Запись файла"}.get(
                         data["kind"], data["kind"]
                     )
-                    self.log(name + (": " + data["path"] if data.get("path") else ""))
+                    self.step(name + (": " + data["path"] if data.get("path") else ""))
             elif phase == "executed":
                 outcome = f"{data['status']} · {data['duration_s']:.2f} с"
                 if data.get("exit_code") is not None:
@@ -726,9 +971,9 @@ class ChatWindow(QMainWindow):
                 # Чтение без события requested — прежняя версия файла, взятая для diff.
                 pre_read = data["kind"] == "ReadFile" and data.get("path")
                 if pre_read and identifier not in self.announced:
-                    self.log(f"Чтение файла: {data['path']} · для diff · {outcome}")
+                    self.step(f"Чтение файла: {data['path']} · для diff · {outcome}")
                 else:
-                    self.log("Результат: " + outcome)
+                    self.step("Результат: " + outcome)
         elif kind == "status" and data.get("phase") == "model_reply":
             self.history.model = data.get("model")
             self.history.reasoned(data["model_call"])
@@ -736,6 +981,9 @@ class ChatWindow(QMainWindow):
                 f"Ответ модели #{data['model_call']} · {data.get('model') or 'модель не указана'}"
                 f" · {data['duration_s']:.2f} с"
             )
+            self.turn.close(data["model_call"])
+            self.turn.streaming = None
+            self.show_turn()
 
     @Slot()
     def collect_files(self):
@@ -775,7 +1023,11 @@ class ChatWindow(QMainWindow):
         self.deny.setEnabled(False)
         # Решение фиксируется в момент нажатия: ответ на POST может прийти позже событий задачи.
         self.history.add("decision", approved=approved, operation_id=operation)
-        self.activity.appendPlainText("Разрешено" if approved else "Отклонено")
+        decision = "Разрешено" if approved else "Отклонено"
+        self.activity.appendPlainText(decision)
+        self.turn.waiting = False
+        self.turn.step(decision)
+        self.show_turn()
         self.job(
             lambda: api.post(
                 self.client,

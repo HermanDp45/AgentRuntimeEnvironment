@@ -21,6 +21,8 @@ LIGHT = {
     "notice_text": "#704812",
     "plus": "#136840",
     "minus": "#A32949",
+    "agent": "#136840",
+    "agent_tint": "#E3F1E8",
 }
 DARK = {
     "canvas": "#111521",
@@ -39,6 +41,8 @@ DARK = {
     "notice_text": "#F5CD87",
     "plus": "#8ADCB0",
     "minus": "#FFA3B9",
+    "agent": "#8ADCB0",
+    "agent_tint": "#1B3328",
 }
 
 STYLE = """
@@ -78,7 +82,6 @@ QLineEdit:focus, #composer:focus, #preview:focus {{ border-color: {primary}; }}
 #chat:focus, #activity:focus, #fileContent:focus, QListWidget:focus {{
     border-color: {line};
 }}
-#thinking, #thinkingToggle {{ color: {muted}; background: {inset}; }}
 #composer {{ background: {surface}; }}
 QListWidget::item {{ padding: 6px; }}
 QListWidget::item:selected {{ background: {tint}; color: {accent}; }}

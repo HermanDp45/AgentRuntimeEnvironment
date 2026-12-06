@@ -12,11 +12,13 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 pytest.importorskip("PySide6", reason="Install GUI dependencies: make setup-gui")
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import Qt, QUrl  # noqa: E402
+from PySide6.QtGui import QTextDocument  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QFileDialog  # noqa: E402
 
 from client import api  # noqa: E402
+from client.appearance import DARK, LIGHT  # noqa: E402
 from client.gui import ChatWindow  # noqa: E402
 
 
@@ -89,6 +91,8 @@ class Server:
             if body["message"] == "history":
                 self.emit("message", {"text": " | ".join(self.messages)})
                 self.finish()
+            elif body["message"] == "quiet":
+                pass  # сервер молчит: в ленте видна только заглушка ответа
             elif body["message"] == "reconnect":
                 self.interrupt_once = True
                 self.sequence = 1
@@ -288,6 +292,21 @@ def send(window, message):
     QTest.mouseClick(window.send_button, Qt.MouseButton.LeftButton)
 
 
+def lines(window):
+    return window.chat.toPlainText().splitlines()
+
+
+def click_text(window, text):
+    window.chat.verticalScrollBar().setValue(0)
+    found = window.chat.document().find(text)
+    QTest.mouseClick(
+        window.chat.viewport(),
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        window.chat.cursorRect(found).center(),
+    )
+
+
 @pytest.mark.parametrize("approved", [True, False])
 def test_preview_approval_history_and_cleanup(qt_app, chat, approved):
     window, server = chat
@@ -356,6 +375,23 @@ def test_activity_log_names_files_and_commands_and_keeps_history(qt_app, chat):
     decisions = [event["approved"] for event in events if event["type"] == "decision"]
     assert decisions == [True, True]
     assert "test-client-token" not in saved + json.dumps(events)
+    # Те же действия — строками в ответе агента; вывод команды остаётся в журнале.
+    assert lines(window) == [
+        "Вы",
+        "tools",
+        "Агент",
+        "Чтение файла: note.txt",
+        "Результат: ok · 0.10 с",
+        "Запись файла: note.txt",
+        "Чтение файла: note.txt · для diff · ok · 0.05 с",
+        "Запись файла: note.txt — ждёт разрешения",
+        "Разрешено",
+        "Результат: ok · 0.20 с",
+        "Команда: cat note.txt — ждёт разрешения",
+        "Разрешено",
+        "Результат: ok · 0.30 с · exit 0",
+        "Готово",
+    ]
 
 
 def test_server_without_file_paths_keeps_plain_tool_lines(qt_app, chat):
@@ -401,6 +437,7 @@ def test_cancel_waiting_and_close_active(qt_app, chat):
     QTest.mouseClick(window.cancel_button, Qt.MouseButton.LeftButton)
     wait(qt_app, window.send_button.isEnabled)
     assert "отменена" in window.status.text()
+    assert "Задача отменена" in lines(window)
     assert server.files["note.txt"]["content"] == "original"
     send(window, "edit")
     wait(qt_app, window.approval.isVisible)
@@ -638,25 +675,58 @@ def test_mounted_file_list_tracks_new_and_renamed_files(qt_app, tmp_path):
         wait(qt_app, lambda: not window.isVisible() and not window.jobs and not window.stream)
 
 
-def test_live_answer_and_collapsible_thinking(qt_app, chat):
+def test_live_answer_keeps_reasoning_and_steps_in_the_transcript(qt_app, chat):
     window, server = chat
     connect(qt_app, window)
-    send(window, "stream")
-    wait(qt_app, window.approval.isVisible)
+    send(window, "quiet")
+    # Заглушка ответа появляется сразу после отправки; индикатор под ней бежит.
+    wait(qt_app, lambda: lines(window) == ["Вы", "quiet", "Агент", "●"])
+    wait(qt_app, lambda: server.resumes)
+    wait(qt_app, lambda: lines(window)[-1] == "● ●")
     server.emit(
         "model_delta", {"model_call": 1, "channel": "reasoning_content", "text": "Проверяю"}
     )
-    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "Первые "})
-    wait(qt_app, lambda: "Первые " in window.chat.toPlainText())
-    assert window.thinking_toggle.isVisible() and not window.thinking.isVisible()
-    window.thinking_toggle.click()
-    assert window.thinking.isVisible() and window.thinking.toPlainText() == "Проверяю"
-    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "слова"})
+    wait(qt_app, lambda: lines(window)[-2:] == ["▾ Размышления", "Проверяю"])
+    server.emit(
+        "status", {"phase": "model_reply", "model_call": 1, "duration_s": 0.1, "model": "m"}
+    )
+    server.emit(
+        "tool", {"phase": "requested", "operation_id": "r1", "kind": "ReadFile", "path": "note.txt"}
+    )
+    server.emit(
+        "tool",
+        {
+            "phase": "executed",
+            "operation_id": "r1",
+            "kind": "ReadFile",
+            "path": "note.txt",
+            "duration_s": 0.1,
+            "status": "ok",
+        },
+    )
+    wait(qt_app, lambda: lines(window)[3:5] == ["▸ Размышления", "Чтение файла: note.txt"])
+    # Конец вызова модели сворачивает рассуждение; клик по строке раскрывает его снова.
+    assert "Проверяю" not in window.chat.toPlainText()
+    click_text(window, "Размышления")
+    assert lines(window)[3:5] == ["▾ Размышления", "Проверяю"]
+    click_text(window, "Размышления")
+    assert "Проверяю" not in window.chat.toPlainText()
+    server.emit("model_delta", {"model_call": 2, "channel": "content", "text": "Первые "})
+    wait(qt_app, lambda: window.chat.toPlainText().endswith("▍"))
+    server.emit("model_delta", {"model_call": 2, "channel": "content", "text": "слова"})
     server.emit("message", {"text": "Первые слова"})
     server.finish()
     wait(qt_app, window.send_button.isEnabled)
-    assert window.chat.toPlainText().count("Первые слова") == 1
-    assert "Проверяю" not in window.chat.toPlainText()
+    # Итог: каретка и точки ушли, рассуждение осталось свёрнутым.
+    assert lines(window) == [
+        "Вы",
+        "quiet",
+        "Агент",
+        "▸ Размышления",
+        "Чтение файла: note.txt",
+        "Результат: ok · 0.10 с",
+        "Первые слова",
+    ]
     events = saved_events(window)
     answers = [event["text"] for event in events if event["type"] == "assistant"]
     thoughts = [event["text"] for event in events if event["type"] == "reasoning"]
@@ -664,3 +734,76 @@ def test_live_answer_and_collapsible_thinking(qt_app, chat):
     saved = Path(window.history.directory) / "chat.md"
     assert "Первые слова" in saved.read_text(encoding="utf-8")
     assert "Проверяю" not in saved.read_text(encoding="utf-8")
+
+
+def test_answer_is_markdown_and_user_text_stays_plain(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    question = "что значит **жирный** и | черта?"
+    send(window, question)
+    wait(qt_app, window.approval.isVisible)
+    image = "data:image/png;base64,AAAA"
+    answer = (
+        f"**Готово**: [ссылка](http://example.invalid/x) ![x]({image})\n\n"
+        "## Сводка\n\n| Файл | Было |\n|---|---|\n| note.txt | original |"
+    )
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": answer[:30]})
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": answer[30:]})
+    server.emit("message", {"text": answer})
+    server.finish()
+    wait(qt_app, window.send_button.isEnabled)
+    html, text = window.chat.toHtml(), window.chat.toPlainText()
+    # Таблица и выделение нарисованы, фрагменты не задвоились, ссылка читаема в тёмной теме.
+    assert html.count("<table") == 1 and "| Файл |" not in text
+    assert '<span style=" font-weight:700;">Готово</span>' in html
+    assert "note.txt" in lines(window) and "original" in lines(window)
+    assert f"color:{window.colors['accent'].lower()};" in html and "#0000ff" not in html
+    # Текст пользователя не переформатируется.
+    assert question in lines(window)
+    # Картинка из ответа не показывается и не загружается, клик по ссылке ничего не открывает.
+    assert "￼" not in text and "<img" not in html
+    url = QUrl(image)
+    assert window.chat.document().resource(QTextDocument.ResourceType.ImageResource, url) is None
+    click_text(window, "ссылка")
+    assert window.chat.source().isEmpty() and window.chat.toHtml() == html
+
+
+def test_transcript_follows_only_while_the_user_is_at_the_bottom(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "quiet")
+    # Сервер принял задачу и открыл поток: события дальше не потеряются.
+    wait(qt_app, lambda: server.resumes)
+    bar = window.chat.verticalScrollBar()
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "строка\n\n" * 30})
+    wait(qt_app, lambda: bar.maximum() > 0 and bar.value() == bar.maximum())
+    bar.setValue(0)
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "ещё\n\n" * 5})
+    wait(qt_app, lambda: window.chat.toPlainText().count("ещё") == 5)
+    assert bar.value() == 0
+    bar.setValue(bar.maximum())
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": "конец"})
+    wait(
+        qt_app,
+        lambda: (
+            window.chat.toPlainText().removesuffix("▍").endswith("конец")
+            and bar.value() == bar.maximum()
+        ),
+    )
+    server.finish()
+    wait(qt_app, window.send_button.isEnabled)
+
+
+def test_theme_change_repaints_the_whole_transcript(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "quiet")
+    wait(qt_app, lambda: server.resumes)
+    server.emit("model_delta", {"model_call": 1, "channel": "reasoning_content", "text": "Думаю"})
+    wait(qt_app, lambda: "Думаю" in window.chat.toPlainText())
+    window.set_theme(Qt.ColorScheme.Dark)
+    html = window.chat.toHtml()
+    assert DARK["muted"].lower() in html and LIGHT["muted"].lower() not in html
+    assert lines(window) == ["Вы", "quiet", "Агент", "▾ Размышления", "Думаю"]
+    window.set_theme(Qt.ColorScheme.Light)
+    assert LIGHT["muted"].lower() in window.chat.toHtml()
