@@ -36,7 +36,7 @@ flowchart LR
 uv run --frozen --group gui python -m client.remote user@server --model deepseek
 ```
 
-Эта команда запускает Qt на Mac и подключает его к удалённому gateway через SSH. Папку выбирают в окне. [Клиент](client/README.md) · [Подготовка VPS](results/2026-11-25-stream/README.md)
+Эта команда запускает Qt на Mac и подключает его к удалённому gateway через SSH. Папку выбирают в окне. [Клиент](client/README.md) · [Развёртывание на VPS с нуля](docs/deploy-vps.md)
 
 ## Локальный запуск
 
