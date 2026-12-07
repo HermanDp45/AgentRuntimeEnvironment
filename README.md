@@ -84,7 +84,7 @@ make bench-sandbox BENCH_ARGS="--repeat 30 --output results/sandbox.json"
 # Результат пишется в новый каталог: существующий файл раннер не перезаписывает.
 ARE_BAF_HOST=user@server ARE_BAF_CONTROL=/tmp/master ARE_BAF_MODEL=deepseek \
 HARNESS_TEST_URL=http://127.0.0.1:19890 SANDBOX_TEST_URL=http://127.0.0.1:19891 \
-  sh results/2026-12-04-control/run.sh --suite full --output results/series-name/round-1.jsonl
+  sh baf/run-remote.sh --suite full --output results/series-name/round-1.jsonl
 
 # Сводка пары и матрица по всем собранным парам
 python3 results/2026-11-18-deepseek-full/summarize.py results/2026-12-04-control/native-deepseek

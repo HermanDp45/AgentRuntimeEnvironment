@@ -123,7 +123,8 @@ Mac выходит на VPS через AmneziaVPN. Журнал `ping` (10 па�
 ## Воспроизведение
 
 Нужны открытый SSH ControlMaster до сервера и проброс портов gateway и менеджера на loopback.
-`run.sh` читает клиентский токен на сервере и передаёт его раннеру через переменную окружения.
+[`baf/run-remote.sh`](../../baf/run-remote.sh) читает клиентский токен на сервере и передаёт его
+раннеру через переменную окружения.
 
 ```sh
 export ARE_BAF_HOST=user@server ARE_BAF_CONTROL=/tmp/master
@@ -132,7 +133,7 @@ export ARE_BAF_HOST=user@server ARE_BAF_CONTROL=/tmp/master
 export HARNESS_TEST_URL=http://127.0.0.1:19890 SANDBOX_TEST_URL=http://127.0.0.1:19891 ARE_BAF_MODEL=deepseek
 series=results/series-name   # новый каталог: файлы опубликованной серии раннер не перезаписывает
 for round in 1 2 3; do
-  sh results/2026-12-04-control/run.sh --suite full \
+  sh baf/run-remote.sh --suite full \
     --output "$series/native-deepseek/round-$round.jsonl" &
 done; wait
 python3 results/2026-11-18-deepseek-full/summarize.py "$series/native-deepseek"
