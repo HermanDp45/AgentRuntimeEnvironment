@@ -112,4 +112,4 @@ python3 results/2026-12-04-control/compare.py results/2026-12-04-control
 
 ## Модели
 
-Собственный харнес и Hermes v0.23.4 измерены с `deepseek-ai/DeepSeek-V4.1-Flash-1017`; третья пара — с `Qwen/Qwen3.8-27B`, которая ниже порога курса по индексу Artificial Analysis. Проходящая по рейтингу Qwen3.8-Flash-Next на шлюзе курса отвечает за 73 с или не отвечает за 100 с. Серии шли с лимитом ответа модели 60 с и 2048 токенов; с 7 декабря лимиты — 150 с и 8192 токенов ([ADR-0023](docs/adr/0023-model-limits.md)), серии для них не повторялись. [Версии, рейтинг с датой и задержка шлюза](results/2026-12-04-control/models.md)
+Собственный харнес и Hermes v0.23.4 измерены с `deepseek-ai/DeepSeek-V4.1-Flash-1017`; третья пара — с `Qwen/Qwen3.8-27B`, которая ниже порога курса по индексу Artificial Analysis. [Версии, рейтинг с датой и задержка шлюза](results/2026-12-04-control/models.md)
