@@ -59,7 +59,7 @@ Hermes подключается дополнительным Compose-файло�
 flowchart TB
     msg["Сообщение: history += user"] --> guard{"Шагов модели меньше 20,<br/>контекст до 1 МиБ,<br/>активное время до 600 с?"}
     guard -- "нет" --> limit["limit: model_call_limit, context_limit<br/>timeout: active_deadline"]
-    guard -- "да" --> model["Вызов модели через прокси<br/>до 60 с, ответ до 2048 токенов"]
+    guard -- "да" --> model["Вызов модели через прокси<br/>до 150 с, ответ до 8192 токенов"]
     model -- "сбой транспорта" --> transport["transport: llm_unavailable"]
     model -- "ответ не прошёл проверку" --> invalid["model: invalid_model_reply"]
     model --> reply{"Есть вызовы инструментов?"}

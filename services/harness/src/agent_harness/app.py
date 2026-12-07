@@ -30,8 +30,9 @@ def create_app(runtime=None):
     @asynccontextmanager
     async def lifespan(app):
         async with (
+            # На 5 с больше model_timeout_s: срабатывает лимит модели, а не транспорт.
             httpx2.AsyncClient(
-                base_url=os.getenv("LLM_URL", "http://llm-proxy:8000"), timeout=65, trust_env=False
+                base_url=os.getenv("LLM_URL", "http://llm-proxy:8000"), timeout=155, trust_env=False
             ) as model_http,
             httpx2.AsyncClient(
                 base_url=os.getenv("SANDBOX_URL", "http://sandbox-manager:8081"),

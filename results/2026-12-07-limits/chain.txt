@@ -1,0 +1,35 @@
+Проба «молчащий провайдер» — 2026-12-07, macOS 26.3 arm64, Python 3.13.15, рабочее дерево
+с лимитами 150 с и 8192 токенов. Проверял агент. Из вывода убраны id сессии и запуска.
+
+Запуск из корня репозитория:
+
+    .venv/bin/python results/2026-12-07-limits/slow_chain.py 70
+    .venv/bin/python results/2026-12-07-limits/slow_chain.py 70 <копия src прокси> proxy
+    .venv/bin/python results/2026-12-07-limits/slow_chain.py 70 <копия src харнеса> harness
+
+1. Рабочее дерево: прокси ждёт провайдера 150 с, харнес ждёт прокси 155 с
+исходники: {'proxy': 'services/llm-proxy/src', 'harness': 'services/harness/src'}
+   0.0 с  задача принята: 202
+   0.0 с {"version": "0", "type": "run.event", "sequence": 1, "event": "status", "data": {"phase": "started", "harness": "native"}}
+провайдер: запрос получен, шлю ответ через 70 с
+  70.0 с {"version": "0", "type": "run.event", "sequence": 2, "event": "model_delta", "data": {"channel": "content", "text": "Долго думал.", "model_call": 1}}
+  70.0 с {"version": "0", "type": "run.event", "sequence": 3, "event": "status", "data": {"phase": "model_reply", "model_call": 1, "duration_s": 70.01149900000019, "usage": {"prompt_tokens": 1, "completion_tokens": 3, "total_tokens": 4}, "model": ""}}
+  70.0 с {"version": "0", "type": "run.event", "sequence": 4, "event": "message", "data": {"role": "assistant", "text": "Долго думал."}}
+  70.0 с {"version": "0", "type": "run.result", "sequence": 5, "result": {"status": "ok", "value": {"message": "Долго думал.", "model_calls": 1, "usage": [{"prompt_tokens": 1, "completion_tokens": 3, "total_tokens": 4}]}}}
+exit 0
+
+2. Контроль: копия src прокси с таймаутом 5 с
+исходники: {'proxy': 'artefacts/2026-12-07-limits/timeout5/llm-proxy', 'harness': 'services/harness/src'}
+   0.0 с  задача принята: 202
+   0.0 с {"version": "0", "type": "run.event", "sequence": 1, "event": "status", "data": {"phase": "started", "harness": "native"}}
+провайдер: запрос получен, шлю ответ через 70 с
+   5.0 с {"version": "0", "type": "run.result", "sequence": 2, "result": {"status": "error", "value": {}, "error": {"kind": "transport", "code": "llm_unavailable", "message": "llm unavailable"}}}
+exit 0
+
+3. Контроль: копия src харнеса с таймаутом 5 с
+исходники: {'proxy': 'services/llm-proxy/src', 'harness': 'artefacts/2026-12-07-limits/timeout5/harness'}
+   0.0 с  задача принята: 202
+   0.0 с {"version": "0", "type": "run.event", "sequence": 1, "event": "status", "data": {"phase": "started", "harness": "native"}}
+провайдер: запрос получен, шлю ответ через 70 с
+   5.0 с {"version": "0", "type": "run.result", "sequence": 2, "result": {"status": "error", "value": {}, "error": {"kind": "transport", "code": "llm_unavailable", "message": "llm unavailable"}}}
+exit 0

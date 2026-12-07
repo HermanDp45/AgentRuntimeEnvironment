@@ -1,4 +1,7 @@
 import asyncio
+import json
+import tomllib
+from pathlib import Path
 
 import httpx2
 from fastapi.testclient import TestClient
@@ -39,8 +42,6 @@ def test_missing_key_never_contacts_provider(monkeypatch):
 
 
 def test_chat_profiles_isolate_keys_and_pin_model(monkeypatch):
-    import json
-
     monkeypatch.setenv("LLM_PROVIDER_URL", "https://inference.airi.net")
     monkeypatch.setenv("LLM_API_KEY", "airi-key")
     monkeypatch.delenv("QWEN_API_KEY", raising=False)
@@ -89,3 +90,31 @@ def test_key_split_over_stream_frames_is_redacted_and_prefix_is_flushed():
         chunks.append(choice["delta"]["content"])
     assert "".join(chunks) == "safe-REDACTED-data-se"
     assert not tails
+
+
+def test_harness_reply_limit_fits_the_proxy_ceiling(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "k")
+    monkeypatch.setenv("LLM_PROVIDER_URL", "https://provider.test")
+    sent = []
+
+    def provider(request):
+        sent.append(json.loads(request.content)["max_tokens"])
+        return httpx2.Response(200, json={"choices": []})
+
+    client = httpx2.AsyncClient(transport=httpx2.MockTransport(provider))
+    config = Path(__file__).resolve().parents[2] / "services/harness/config.toml"
+    limit = tomllib.loads(config.read_text())["max_tokens"]
+    with TestClient(create_app(client)) as app:
+        statuses = [
+            app.post(
+                "/v1/chat/completions",
+                json={
+                    "messages": [{"role": "user", "content": "task"}],
+                    "tools": [],
+                    "max_tokens": tokens,
+                },
+            ).status_code
+            for tokens in (limit, limit + 1)
+        ]
+    asyncio.run(client.aclose())
+    assert statuses == [200, 422] and sent == [limit]

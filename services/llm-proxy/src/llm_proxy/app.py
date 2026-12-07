@@ -21,7 +21,7 @@ class Chat(BaseModel):
     tools: list[dict[str, JsonValue]] = Field(max_length=16)
     stream: bool = False
     tool_choice: str = "auto"
-    max_tokens: int = Field(default=1024, ge=1, le=2048)
+    max_tokens: int = Field(default=1024, ge=1, le=8192)
     temperature: float = Field(default=0, ge=0, le=2)
 
 
@@ -139,7 +139,8 @@ def create_app(client=None):
             )
         ):
             raise ValueError("HTTPS provider URL required")
-        async with httpx2.AsyncClient(timeout=60, follow_redirects=False, trust_env=False) as http:
+        # Не меньше model_timeout_s харнеса: провайдер может молчать до конца генерации.
+        async with httpx2.AsyncClient(timeout=150, follow_redirects=False, trust_env=False) as http:
             app.state.http = client or http
             yield
 
