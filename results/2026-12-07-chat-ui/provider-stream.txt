@@ -1,0 +1,55 @@
+Стриминг провайдеров — 2026-12-07, демо-стек на VPS, ревизия 3dc7acb, лимиты харнеса 60 с и
+2048 токена. Ключи — из env контейнёров, в вывод не попадают. Запуск скрипта [provider-stream.py]
+(provider-stream.py):
+
+    docker exec -i <llm-proxy> python - direct
+    docker exec -i <harness> python - harness deepseek
+    docker exec -i <harness> python - harness qwen
+
+PROBE_MAX_TOKENS=900; промпт — в скрипте, PROBE_PROMPT его заменяет. Строка — один вызов read
+сокета или один фрагмент текста; строки с паузами меньше 0.2 с собираются в пачку.
+
+AIRI, GPT-OSS-120b (профиль qwen), напрямую к провайдеру:
+
+model: Openai/Gpt-oss-120b | status 200 | заголовки через 15.202s
+всего 738 строк, 1 пачек; конец через 15.354s
+   15.202– 15.354s  n=738  {'read': 196629, 'reasoning': 956, 'content': 1622, 'finish': 0}
+
+AIRI, GPT-OSS-120b, через прокси и read_completion харнеса:
+
+всего 3 строк, 1 пачек; конец через 4.198s
+    4.143–  4.196s  n=  3  {'reasoning_content': 290, 'content': 370}
+
+Шлюз курса, DeepSeek-V4.1-Flash-1017 (профиль deepseek), напрямую, три запроса:
+
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017 | status 200 | заголовки через 0.634s
+всего 577 строк, 4 пачек; конец через 22.891s
+    0.634– 11.499s  n=296  {'read': 34705, 'reasoning_content': 1867}
+   11.996– 14.618s  n= 81  {'read': 9626, 'reasoning_content': 412}
+   15.276– 19.455s  n=115  {'read': 13545, 'reasoning_content': 603}
+   19.782– 22.891s  n= 85  {'read': 10361, 'reasoning_content': 455, 'finish': 0}
+
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017 | status 200 | заголовки через 0.398s
+всего 199 строк, 2 пачек; конец через 5.103s
+    0.398–  2.509s  n= 94  {'read': 11363, 'reasoning_content': 684}
+    3.038–  5.101s  n=105  {'read': 12625, 'reasoning_content': 373, 'content': 293, 'finish': 0}
+
+model: deepseek-ai/DeepSeek-V4.1-Flash-1017 | status 200 | заголовки через 0.290s
+всего 1747 строк, 7 пачек; конец через 47.481s
+    0.291–  5.454s  n=225  {'read': 26782, 'reasoning_content': 1564}
+    5.913– 11.404s  n=223  {'read': 25826, 'reasoning_content': 1100}
+   11.911– 16.075s  n=175  {'read': 20096, 'reasoning_content': 979}
+   16.640– 42.536s  n=967  {'read': 111324, 'reasoning_content': 5451}
+   43.197– 43.597s  n= 17  {'read': 2038, 'reasoning_content': 83}
+   43.938– 44.851s  n= 52  {'read': 6647, 'reasoning_content': 347}
+   45.344– 47.481s  n= 88  {'read': 10398, 'reasoning_content': 416, 'finish': 0}
+
+Шлюз курса, DeepSeek-V4.1-Flash-1017, через прокси и харнес:
+
+всего 36 строк, 1 пачек; конец через 2.791s
+    0.898–  2.773s  n= 36  {'reasoning_content': 144, 'content': 381}
+
+Вывод. AIRI держит соединение без ответа всю генерацию и присылает заголовок и весь поток
+одним куском в конце: рассуждение и ответ в окне появляются сразу и целиком. Шлюз курса отдаёт
+заголовок за 0.3–0.6 с и шлёт фрагменты по мере генерации; харнес, прокси, gateway и клиент
+фрагменты не копят — через них текст идёт теми же пачками.
