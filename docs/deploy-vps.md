@@ -168,8 +168,42 @@ uv run --frozen --group gui python -m client.remote root@<адрес VPS> --mode
 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` на сервере. Для сервера из `~/.ssh/config`
 укажите `<имя>` вместо `root@<адрес VPS>`.
 
-Дальше: [сценарий проверки по шагам](demo.md) · [клиент и CLI](../client/README.md) ·
-[раннер БАФ](../README.md#бенчмарк-и-сравнение-пар)
+Дальше: [сценарий проверки по шагам](demo.md) · [клиент и CLI](../client/README.md)
+
+## Раннер БАФ на этом стеке
+
+Стек должен работать. Раннер и папки задач остаются на Mac, на сервер идут только запросы.
+Команды выполняют из корня репозитория на Mac; задачи и чекеры описаны в [docs/baf.md](baf.md).
+
+```sh
+# 1. SSH-мастер с пробросом портов стека
+ssh -M -S "$PWD/artefacts/baf-master" -fNT -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:18080:127.0.0.1:18080 -L 127.0.0.1:18081:127.0.0.1:18081 root@<адрес VPS>
+
+# 2. Переменные: профиль тот, в котором записана ваша модель
+export ARE_BAF_HOST=root@<адрес VPS> ARE_BAF_CONTROL="$PWD/artefacts/baf-master"
+export HARNESS_TEST_URL=http://127.0.0.1:18080 SANDBOX_TEST_URL=http://127.0.0.1:18081
+export ARE_BAF_MODEL=deepseek
+
+# 3. Запуск: одна задача, smoke из 11 задач или все 39 задач × 3 прохода
+out="artefacts/baf/$(date +%Y%m%d-%H%M%S)"
+sh baf/run-remote.sh --task B1.1 --output "$out/B1.1.jsonl"
+sh baf/run-remote.sh --output "$out/smoke.jsonl"
+for round in 1 2 3; do
+  sh baf/run-remote.sh --suite full --output "$out/full/round-$round.jsonl" &
+done; wait
+python3 results/2026-11-18-deepseek-full/summarize.py "$out/full"
+
+# 4. Закрыть мастер
+ssh -S "$PWD/artefacts/baf-master" -O exit root@<адрес VPS>
+```
+
+Начните с одной задачи: при неверном ключе упадёт она, а не все 117 попыток. Каждая попытка
+печатает вердикт. Результаты пишутся в `artefacts/` (вне git); существующий файл раннер
+не перезаписывает. `summarize.py` ждёт три файла `round-1..3.jsonl` в одном каталоге и пишет
+туда же `summary.json`. Mac и SSH-сессия должны работать до конца прогона, окно чата на это время
+закройте. Три параллельных прохода заняли около 30 минут на DeepSeek и около часа на Qwen
+([условия серии](../results/2026-12-04-control/README.md)).
 
 ## После перезагрузки сервера
 
@@ -216,3 +250,6 @@ docker ps -a --filter label=are.owner=are-checkpoint --format '{{.Names}}'
 6 декабря локально в Docker Desktop на том же `docker-compose.yml`, но с тестовым файлом Compose,
 не с `compose.remote.yml`: после запуска все сервисы healthy, `/health` — 200, после `down`
 контейнеров и сетей не остаётся, образы остаются.
+
+Раздел «Раннер БАФ на этом стеке» собран из `baf/run-remote.sh`, флагов раннера и README серии;
+на VPS из этой инструкции он не запускался.
