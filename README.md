@@ -11,24 +11,28 @@
 | Три пары «харнес + модель» на одном стенде | 39 задач × 3 повтора = 117 попыток на пару: свой харнес + DeepSeek — 110/117, Hermes + DeepSeek — 110/117, свой харнес + Qwen3.8-27B — 82/117 (модель ниже порога курса). [Матрица и условия](results/2026-12-04-control/README.md) |
 | Замеры среды | Задержки файловой системы через канал клиента и на tmpfs, старт сандбокса, память; 30 повторов. [Замеры](results/2026-12-04-bench/README.md) |
 
-Для продукта выбрана пара «собственный харнес + DeepSeek V4.1 Flash»; обоснование по качеству, разбросу, времени и токенам — в [ADR-0019](docs/adr/0019-pair-choice.md). [Отчёт](docs/report.md) · [Слайды](docs/final-defense.pptx) · [PDF](docs/final-defense.pdf) · [Сценарий демо](docs/demo.md). Прежняя версия слайдов от 4 декабря сохранена как артефакт: [final-defense-report.pptx](docs/final-defense-report.pptx).
+Для продукта выбрана пара «собственный харнес + DeepSeek V4.1 Flash»; обоснование по качеству, разбросу, времени и токенам — в [ADR-0019](docs/adr/0019-pair-choice.md). [Отчёт](docs/report.md) · [Слайды](docs/final-defense.pptx) · [PDF](docs/final-defense.pdf) · [Сценарий демо](docs/demo.md)
 
 ## Архитектура
 
 ```mermaid
 flowchart LR
-    Client[Qt-клиент] <--> Gateway
+    Client[Qt-клиент] <-->|HTTP/JSON + SSE| Gateway
+    Client --- Export[Экспорт папки на клиенте]
+    Export <--> Folder[("Выбранная папка")]
     Gateway <--> Harness[Харнес]
-    Harness <--> Proxy[LLM-прокси] <--> Model[API модели]
+    Harness <-->|Unix-сокет /bridge| Hermes[Hermes — второй харнес]
+    Harness <--> Proxy[LLM-прокси]
+    Proxy <-->|ключ модели только в прокси| Model[API модели]
     Harness <--> Manager[Менеджер сандбоксов]
-    Manager --> Sandbox[Контейнер сессии]
-    Folder[Папка Mac] --> Helper[rclone]
+    Manager -->|Docker API| Sandbox[Контейнер сессии]
+    Export <-->|WebDAV| Helper[rclone]
     Helper -->|Mac + Docker Desktop · NFS ro| Sandbox
     Helper -->|удалённый Linux · FUSE и bind ro| Sandbox
-    Manager -->|Подтверждённая запись через WebDAV| Folder
+    Manager -->|подтверждённая запись через WebDAV| Export
 ```
 
-Путь одной правки разобран [по исходникам](docs/project.md). Границы машин, агентный цикл, жизненный цикл сессии, путь файла, сбои и границы доступа — в [блок-схеме компонентов](docs/architecture.md). Ограничения монтирования и причины выбора транспорта описаны в [ADR-0010](docs/adr/0010-local-workdir.md).
+Путь одной правки разобран [по исходникам](docs/project.md). Границы машин, агентный цикл, жизненный цикл сессии, путь файла, сбои и границы доступа — в [блок-схеме компонентов](docs/architecture.md). Hermes подключается дополнительным Compose-файлом и заменяет только агентный цикл; подтверждения, прокси и сандбокс у него общие с собственным харнесом ([ADR-0016](docs/adr/0016-hermes-wrapper.md)). Ограничения монтирования и причины выбора транспорта описаны в [ADR-0010](docs/adr/0010-local-workdir.md).
 
 ## Запуск с готовым VPS
 
@@ -75,10 +79,12 @@ make baf BAF_ARGS="--model deepseek"
 make bench-fs BENCH_ARGS="--repeat 30 --output results/fs.json"
 make bench-sandbox BENCH_ARGS="--repeat 30 --output results/sandbox.json"
 
-# Контрольная серия на удалённом стенде: один проход полного набора для одной пары
+# Контрольная серия на удалённом стенде: один проход полного набора для одной пары.
+# Нужны открытый SSH ControlMaster и проброс портов gateway и менеджера — порты стендов в README серии.
+# Результат пишется в новый каталог: существующий файл раннер не перезаписывает.
 ARE_BAF_HOST=user@server ARE_BAF_CONTROL=/tmp/master ARE_BAF_MODEL=deepseek \
 HARNESS_TEST_URL=http://127.0.0.1:19890 SANDBOX_TEST_URL=http://127.0.0.1:19891 \
-  sh results/2026-12-04-control/run.sh --suite full --output results/2026-12-04-control/native-deepseek/round-1.jsonl
+  sh results/2026-12-04-control/run.sh --suite full --output results/series-name/round-1.jsonl
 
 # Сводка пары и матрица по всем собранным парам
 python3 results/2026-11-18-deepseek-full/summarize.py results/2026-12-04-control/native-deepseek

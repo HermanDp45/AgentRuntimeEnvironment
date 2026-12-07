@@ -7,8 +7,9 @@
 
 Более ранние серии: [первая кампания DeepSeek на Docker Desktop](2026-11-18-deepseek-full/README.md) с тремя исходными проходами, манифестами и командой повторения; [Hermes на VPS после исправления закрытия сессий](2026-11-29-hermes-close-rerun/README.md); [сверка к 1 декабря](2026-12-01-final-review/README.md). Серии до 3 декабря шли с другим правилом допусков и на разных стендах — с контрольной они не сравниваются.
 
-Для БАФ используем путь шаблона: `baf/<pair>/<timestamp>.jsonl` внутри `results/`.
-Поля строки: `task_id, repeat, pass, reason, tokens_in, tokens_out, seconds, outcome`.
+Серии БАФ лежат в `results/<дата-название>/<пара>/round-N.jsonl`, ранние прогоны — в
+`results/baf/early/<timestamp>.jsonl`; рядом сохраняется манифест входов. Поля строки:
+`task_id, repeat, pass, reason, tokens_in, tokens_out, seconds, outcome, run_id, harness, model, approvals`.
 Рядом сохраняются конфигурация и команда воспроизведения; итоговый разбор — в `docs/report.md`.
 
 Проверки подготовки и разовые замеры могут использовать каталог `YYYY-MM-DD-name/`.

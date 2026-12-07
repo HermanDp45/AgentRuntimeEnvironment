@@ -130,13 +130,14 @@ export ARE_BAF_HOST=user@server ARE_BAF_CONTROL=/tmp/master
 # Свой харнес: HARNESS_TEST_URL=http://127.0.0.1:19890, SANDBOX_TEST_URL=http://127.0.0.1:19891
 # Hermes:      HARNESS_TEST_URL=http://127.0.0.1:19896, SANDBOX_TEST_URL=http://127.0.0.1:19897
 export HARNESS_TEST_URL=http://127.0.0.1:19890 SANDBOX_TEST_URL=http://127.0.0.1:19891 ARE_BAF_MODEL=deepseek
+series=results/series-name   # новый каталог: файлы опубликованной серии раннер не перезаписывает
 for round in 1 2 3; do
   sh results/2026-12-04-control/run.sh --suite full \
-    --output "results/2026-12-04-control/native-deepseek/round-$round.jsonl" &
+    --output "$series/native-deepseek/round-$round.jsonl" &
 done; wait
-python3 results/2026-11-18-deepseek-full/summarize.py results/2026-12-04-control/native-deepseek
-python3 results/2026-12-04-control/compare.py results/2026-12-04-control
-python3 results/2026-12-04-control/network.py results/2026-12-04-control/network.txt
+python3 results/2026-11-18-deepseek-full/summarize.py "$series/native-deepseek"
+python3 results/2026-12-04-control/compare.py "$series"
+python3 results/2026-12-04-control/network.py "$series/network.txt"
 ```
 
 Для второй и третьей пар меняются профиль `ARE_BAF_MODEL=qwen` и адреса стенда; Hermes
