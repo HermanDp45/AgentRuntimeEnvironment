@@ -6,10 +6,11 @@ import re
 import sys
 from itertools import count
 from pathlib import Path
+from threading import Thread
 from uuid import UUID, uuid4
 
 import httpx2
-from PySide6.QtCore import Qt, QThread, QTimer, QUrl, Signal, Slot
+from PySide6.QtCore import QEvent, Qt, QThread, QTimer, QUrl, Signal, Slot
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -40,7 +41,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from client import api
+from client import api, formulas
 from client.appearance import DiffHighlight, apply_theme
 from client.history import History
 from client.remote import RemoteWorkdir
@@ -169,10 +170,11 @@ class ChatDocument(QTextDocument):
         return None
 
 
-def markdown(text, colors):
-    """HTML ответа модели: заголовки компактнее, код на подложке, ссылки цветом темы."""
+def markdown(text, view, colors):
+    """HTML ответа модели: формулы картинками, заголовки компактнее, код на подложке."""
+    source, found = formulas.protect(text)
     document = QTextDocument()
-    document.setMarkdown(text)
+    document.setMarkdown(source)
     # Стили документа-источника не нужны: размер и шрифт лента берёт из темы окна.
     html = document.toHtml()
     html = html[html.index(">", html.index("<body")) + 1 :]
@@ -190,7 +192,7 @@ def markdown(text, colors):
         ('<pre style="', f'<pre style="background-color:{colors["inset"]};'),
     ):
         html = html.replace(old, new)
-    return html
+    return formulas.restore(html, found, view, colors)
 
 
 class Turn:
@@ -269,6 +271,11 @@ class ChatWindow(QMainWindow):
         self.thread, self.turn, self.turn_start = [], None, None
         self.caret, self.dots = False, 0
         self.follow = True
+        self.shown_width = 0  # ширина ленты, под которую нарисованы формулы
+        self.reflow = QTimer(self)
+        self.reflow.setSingleShot(True)
+        self.reflow.setInterval(250)
+        self.reflow.timeout.connect(self.reflow_thread)
         self.setWindowTitle("Agent Runtime")
         self.resize(1120, 780)
         self.setMinimumSize(720, 685)
@@ -317,6 +324,7 @@ class ChatWindow(QMainWindow):
         hints.colorSchemeChanged.connect(self.set_theme)
         self.set_theme(hints.colorScheme())
         self.set_busy(False)
+        Thread(target=formulas.warmup, name="formulas").start()
 
     def connection_panel(self, url, token):
         widget = panel("connection")
@@ -387,6 +395,7 @@ class ChatWindow(QMainWindow):
         self.chat.document().setDocumentMargin(10)
         self.chat.setMinimumHeight(72)
         self.chat.anchorClicked.connect(self.toggle_reasoning)
+        self.chat.viewport().installEventFilter(self)
         layout.addWidget(self.chat, 1)
         bar = self.chat.verticalScrollBar()
         bar.valueChanged.connect(self.track_bottom)
@@ -562,7 +571,7 @@ class ChatWindow(QMainWindow):
             fmt.setBottomMargin(4)
             if item["kind"] == "answer":
                 place(fmt)
-                cursor.insertHtml(markdown(item["text"], self.colors))
+                cursor.insertHtml(markdown(item["text"], self.chat, self.colors))
                 continue
             fmt.setTopMargin(2)
             place(fmt)
@@ -616,6 +625,18 @@ class ChatWindow(QMainWindow):
         self.follow = follow
         bar.blockSignals(False)
         bar.setValue(bar.maximum() if follow else value)
+        self.shown_width = self.chat.viewport().width()
+
+    def eventFilter(self, watched, event):
+        """Лента изменила ширину — окно, разделитель, полоса прокрутки: формулы перерисовать."""
+        if watched is self.chat.viewport() and event.type() == QEvent.Type.Resize:
+            self.reflow.start()
+        return super().eventFilter(watched, event)
+
+    @Slot()
+    def reflow_thread(self):
+        if self.thread and self.chat.viewport().width() != self.shown_width:
+            self.show_thread()
 
     @Slot(QUrl)
     def toggle_reasoning(self, url):

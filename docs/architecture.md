@@ -186,7 +186,7 @@ Bearer-токен и отказывает для `.git`, `.env`, симлинк�
 
 | Компонент | Назначение | Реализация | Версия | Решение |
 |---|---|---|---|---|
-| Qt-клиент | окно, поток, подтверждения, экспорт папки | `client/` | PySide6 и rclone 1.75.2 в [uv.lock](../uv.lock) | [ADR-0009](adr/0009-basic-chat.md), [0013](adr/0013-client-package.md), [0021](adr/0021-chat-transcript.md) |
+| Qt-клиент | окно, поток, подтверждения, экспорт папки, картинки формул | `client/` | PySide6, matplotlib 3.11.2 и rclone 1.75.2 в [uv.lock](../uv.lock) | [ADR-0009](adr/0009-basic-chat.md), [0013](adr/0013-client-package.md), [0021](adr/0021-chat-transcript.md), [0022](adr/0022-formulas.md) |
 | Gateway | токен, проксирование, SSE | `services/gateway` | FastAPI | [ADR-0008](adr/0008-harness-v0.md) |
 | Харнес | цикл, история, подтверждения, трейс | `services/harness` | Python 3.13, asyncio | [ADR-0004](adr/0004-small-harness.md), [0012](adr/0012-text-encoding.md) |
 | Hermes | второй агентный цикл | `services/harness/hermes` | Hermes Agent v0.23.4 по digest | [ADR-0016](adr/0016-hermes-wrapper.md) |

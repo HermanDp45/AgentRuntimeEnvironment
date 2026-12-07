@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import threading
 import time
 from collections import deque
@@ -773,6 +774,61 @@ def test_answer_is_markdown_and_user_text_stays_plain(qt_app, chat):
     assert window.chat.document().resource(QTextDocument.ResourceType.ImageResource, url) is None
     click_text(window, "ссылка")
     assert window.chat.source().isEmpty() and window.chat.toHtml() == html
+
+
+def formula_names(markup):
+    return re.findall(r'<img src="(formula:[0-9a-f]+)"', markup)
+
+
+def formula_alignments(window):
+    """Выравнивание абзацев, в которых стоят картинки-формулы."""
+    alignments, block = [], window.chat.document().firstBlock()
+    while block.isValid():
+        for it in block:
+            fmt = it.fragment().charFormat()
+            if fmt.isImageFormat() and fmt.toImageFormat().name().startswith("formula:"):
+                alignments.append(block.blockFormat().alignment())
+        block = block.next()
+    return alignments
+
+
+def test_answer_formulas_are_pictures_that_follow_theme_and_width(qt_app, chat):
+    window, server = chat
+    connect(qt_app, window)
+    send(window, "quiet")
+    wait(qt_app, lambda: server.resumes)
+    head = "Пусть \\(R_i\\) — расстояние, а `\\(x\\)` — код.\n\n$$\n\\frac{a}{b} \\le 1\n"
+    tail = (
+        "$$\n\nНе вышло: \\(A = \\begin{pmatrix} a \\end{pmatrix}\\).\n\n"
+        "| Ячейка |\n|---|\n| \\(x^2\\) |\n"
+    )
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": head})
+    # Пока закрывающего разделителя нет, формула остаётся текстом.
+    wait(qt_app, lambda: "\\frac" in window.chat.toPlainText())
+    assert len(formula_names(window.chat.toHtml())) == 1
+    server.emit("model_delta", {"model_call": 1, "channel": "content", "text": tail})
+    server.emit("message", {"text": head + tail})
+    server.finish()
+    wait(qt_app, window.send_button.isEnabled)
+    html, text = window.chat.toHtml(), window.chat.toPlainText()
+    # R_i, дробь и x^2 в таблице — картинки; код не тронут, матрицу mathtext не знает — исходник.
+    assert len(formula_names(html)) == 3
+    assert "\\frac" not in text and "\\begin{pmatrix}" in text and "\\(x\\)" in text
+    assert Qt.AlignmentFlag.AlignHCenter in formula_alignments(window)
+    # Смена темы перекрашивает формулы; после смены ширины лента перерисовывается под неё.
+    other = Qt.ColorScheme.Dark if window.colors is LIGHT else Qt.ColorScheme.Light
+    window.set_theme(other)
+    assert formula_names(window.chat.toHtml()) != formula_names(html)
+    wide = window.chat.viewport().width()
+    window.resize(760, 780)
+    wait(
+        qt_app,
+        lambda: (
+            window.chat.viewport().width() < wide
+            and window.shown_width == window.chat.viewport().width()
+        ),
+    )
+    assert len(formula_names(window.chat.toHtml())) == 3
 
 
 def test_transcript_follows_only_while_the_user_is_at_the_bottom(qt_app, chat):

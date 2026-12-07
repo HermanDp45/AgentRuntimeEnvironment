@@ -1,0 +1,35 @@
+Сборка клиента с matplotlib — 2026-12-07, macOS 26.3 arm64, Python 3.13.15, PySide6 6.10.1,
+matplotlib 3.11.2, PyInstaller 6.16.0. Проверял агент.
+
+Команда цели build-client из Makefile с другими --specpath, --distpath и --workpath (каталоги
+в git-ignored artefacts/, чтобы не трогать dist/); перед ней
+uv sync --frozen --inexact --group gui --group packaging, сам pyinstaller запущен с --no-sync:
+
+    uv run --frozen --offline --no-sync pyinstaller --noconfirm --windowed --onedir \
+        --name AgentRuntime --paths . --specpath <каталог> --distpath <каталог>/dist \
+        --workpath <каталог>/build client/desktop.py
+
+Build complete!
+сборка с matplotlib: 126 МБ; прежняя сборка в dist/ от 29 ноября: 87 МБ
+в сборке есть matplotlib/mpl-data/fonts/ttf — 40 шрифтов, среди них STIXGeneral.ttf
+
+Формула в замороженном приложении: консольная сборка formula-check с теми же хуками
+PyInstaller и с entry-скриптом, который делает protect → render для \(…\) и $$…$$.
+~/.agent-runtime/matplotlib удалён перед первым запуском.
+
+формул: 2, нарисовано: 2, время: 12.0 с          ← первый запуск, кэша шрифтов нет
+~/.agent-runtime/matplotlib/fontlist-v3.11.0.json
+формул: 2, нарисовано: 2, время: 0.2 с          ← второй запуск
+
+Собранное приложение, QT_QPA_PLATFORM=offscreen <приложение> --smoke-test:
+
+запуск 1, без кэша шрифтов: код 0, 10.9 с
+    Matplotlib is building the font cache; this may take a moment.
+запуск 2: код 0, 0.6 с
+
+До правки каталога настроек (поведение PyInstaller по умолчанию): временный каталог на каждый
+запуск, «building the font cache» и 11.7 с при каждом запуске, кэш не сохранялся.
+
+В окне собранного приложения с живой моделью студент формулы не проверял: руками — в запуске
+из исходников (uv run). Построение кэша шрифтов при первом запуске (около 10 с) идёт в фоне после
+открытия окна.
