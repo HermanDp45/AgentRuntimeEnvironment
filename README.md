@@ -11,7 +11,7 @@
 | Три пары «харнес + модель» на одном стенде | 39 задач × 3 повтора = 117 попыток на пару: свой харнес + DeepSeek — 110/117, Hermes + DeepSeek — 110/117, свой харнес + Qwen3.8-27B — 82/117 (модель ниже порога курса). [Матрица и условия](results/2026-12-04-control/README.md) |
 | Замеры среды | Задержки файловой системы через канал клиента и на tmpfs, старт сандбокса, память; 30 повторов. [Замеры](results/2026-12-04-bench/README.md) |
 
-Для продукта выбрана пара «собственный харнес + DeepSeek V4.1 Flash»; обоснование по качеству, разбросу, времени и токенам — в [ADR-0019](docs/adr/0019-pair-choice.md). [Отчёт](docs/report.md) · [Слайды](docs/final-defense.pptx) · [PDF](docs/final-defense.pdf) · [Речь и вопросы к защите](docs/final-defense-speech.md) · [Сценарий демо](docs/demo.md). Прежняя версия слайдов от 4 декабря сохранена как артефакт: [final-defense-report.pptx](docs/final-defense-report.pptx).
+Для продукта выбрана пара «собственный харнес + DeepSeek V4.1 Flash»; обоснование по качеству, разбросу, времени и токенам — в [ADR-0019](docs/adr/0019-pair-choice.md). [Отчёт](docs/report.md) · [Слайды](docs/final-defense.pptx) · [PDF](docs/final-defense.pdf) · [Сценарий демо](docs/demo.md). Прежняя версия слайдов от 4 декабря сохранена как артефакт: [final-defense-report.pptx](docs/final-defense-report.pptx).
 
 ## Архитектура
 
